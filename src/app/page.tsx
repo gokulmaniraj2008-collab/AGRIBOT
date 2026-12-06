@@ -14,6 +14,11 @@ export default function Home() {
   const [systemRunning, setSystemRunning] = useState(true);
   const [manualPump, setManualPump] = useState(false);
   const [manualValves, setManualValves] = useState([false, false, false, false]);
+  const [editMode, setEditMode] = useState(false);
+  const [selected3D, setSelected3D] = useState("Nothing selected");
+  const selectedObject = useRef<THREE.Object3D | null>(null);
+  const editModeRef = useRef(false);
+  editModeRef.current = editMode;
   const systemRunningRef = useRef(systemRunning);
   systemRunningRef.current = systemRunning;
 
@@ -121,6 +126,7 @@ export default function Home() {
     for (let row = 0; row < 4; row++) {
       const x = -4.8 + row * 3.2;
       const bed = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 26.4), bedMaterial);
+      bed.name = `Crop bed · row ${row + 1}`;
       bed.position.set(x, 0.13, 0);
       bed.castShadow = true;
       bed.receiveShadow = true;
@@ -129,6 +135,7 @@ export default function Home() {
       for (let i = 0; i < 17; i++) {
         const z = -12 + i * 1.5;
         const plant = new THREE.Group();
+        plant.name = `Plant · row ${row + 1} · ${i + 1}`;
         plant.position.set(x, 0.23, z);
 
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 0.82, 7), plantStem);
@@ -252,6 +259,7 @@ export default function Home() {
     outletCollar.rotation.z = Math.PI / 2;
     outletCollar.position.set(0.74, 0.4, 0.0);
     tank.add(outletCollar);
+    tank.name = "Water tank";
     tank.position.set(-8.15, 0.22, 6.2);
     scene.add(tank);
 
@@ -323,6 +331,7 @@ export default function Home() {
     pressureGauge.add(gaugeNeedle);
     pressureGauge.position.set(0.58, 1.0, -0.27);
     pump.add(pressureGauge);
+    pump.name = "Pump motor";
     pump.position.set(-7.15, 0.22, 8.5);
     scene.add(pump);
 
@@ -387,6 +396,7 @@ export default function Home() {
     });
     // Central ESP32 irrigation controller enclosure beside the tank and pump.
     const controllerBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.38), new THREE.MeshStandardMaterial({ color: "#e2e8e2", metalness: 0.18, roughness: 0.55 }));
+    controllerBox.name = "ESP32 controller";
     controllerBox.position.set(-9.45, 0.72, 8.1);
     controllerBox.castShadow = true;
     scene.add(controllerBox);
@@ -537,6 +547,7 @@ export default function Home() {
     }
 
     // Rover starts in the parking bay on the right side, opposite the tank and pump.
+    rover.name = "AGRIBOT rover";
     rover.position.set(8.9, 0.02, -7.0);
     // Virtual camera is mounted at the same location as the rover camera lens.
     roverCamera.position.set(0, 1.55, -0.19);
@@ -622,6 +633,83 @@ export default function Home() {
       edge.position.set(0, 0.12, z);
       scene.add(edge);
     }
+
+    // Direct manipulation in the live 3D scene: select any visible component and drag it on the ground plane.
+    const editRaycaster = new THREE.Raycaster();
+    const editPointer = new THREE.Vector2();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const dragOffset = new THREE.Vector3();
+    let draggingObject = false;
+    const getGroundPoint = (event: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      editPointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      editRaycaster.setFromCamera(editPointer, camera);
+      const hit = new THREE.Vector3();
+      return editRaycaster.ray.intersectPlane(groundPlane, hit) ? hit : null;
+    };
+    const onEditPointerDown = (event: PointerEvent) => {
+      if (!editModeRef.current) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      editPointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      editRaycaster.setFromCamera(editPointer, camera);
+      const hits = editRaycaster.intersectObjects(scene.children, true);
+      const hit = hits.find(h => {
+        let root: THREE.Object3D = h.object;
+        while (root.parent && root.parent !== scene) root = root.parent;
+        return root !== ground && root !== topSoil && root !== routeLine && root !== edgeMaterial;
+      });
+      if (!hit) return;
+      let root: THREE.Object3D = hit.object;
+      while (root.parent && root.parent !== scene) root = root.parent;
+      if (root === ground || root === topSoil || root === routeLine) return;
+      selectedObject.current = root;
+      setSelected3D(root.name || root.type);
+      const p = getGroundPoint(event);
+      if (p) dragOffset.copy(root.position).sub(p);
+      draggingObject = true;
+      controls.enabled = false;
+      renderer.domElement.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    };
+    const onEditPointerMove = (event: PointerEvent) => {
+      if (!editModeRef.current || !draggingObject || !selectedObject.current) return;
+      const p = getGroundPoint(event);
+      if (!p) return;
+      selectedObject.current.position.x = THREE.MathUtils.clamp(p.x + dragOffset.x, -11.5, 11.5);
+      selectedObject.current.position.z = THREE.MathUtils.clamp(p.z + dragOffset.z, -18, 18);
+    };
+    const onEditPointerUp = () => {
+      if (!draggingObject) return;
+      draggingObject = false;
+      controls.enabled = !editModeRef.current;
+      if (selectedObject.current) {
+        const o = selectedObject.current;
+        try {
+          const raw = localStorage.getItem("agribot-live-3d-layout") || "{}";
+          const saved = JSON.parse(raw) as Record<string, {x:number;y:number;z:number;rotation:number;scale:number}>;
+          saved[o.name || o.uuid] = {x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y,scale:o.scale.x};
+          localStorage.setItem("agribot-live-3d-layout", JSON.stringify(saved));
+        } catch {}
+      }
+    };
+    renderer.domElement.addEventListener("pointerdown", onEditPointerDown);
+    renderer.domElement.addEventListener("pointermove", onEditPointerMove);
+    renderer.domElement.addEventListener("pointerup", onEditPointerUp);
+    renderer.domElement.addEventListener("pointercancel", onEditPointerUp);
+
+    const applySavedLayout = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("agribot-live-3d-layout") || "{}") as Record<string, {x:number;y:number;z:number;rotation:number;scale:number}>;
+        scene.traverse(o => {
+          const v = saved[o.name];
+          if (!v) return;
+          o.position.set(v.x, v.y, v.z);
+          o.rotation.y = v.rotation;
+          o.scale.setScalar(v.scale);
+        });
+      } catch {}
+    };
+    applySavedLayout();
 
     const resize = () => {
       if (!mount) return;
@@ -873,6 +961,10 @@ export default function Home() {
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
+      renderer.domElement.removeEventListener("pointerdown", onEditPointerDown);
+      renderer.domElement.removeEventListener("pointermove", onEditPointerMove);
+      renderer.domElement.removeEventListener("pointerup", onEditPointerUp);
+      renderer.domElement.removeEventListener("pointercancel", onEditPointerUp);
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
@@ -912,6 +1004,14 @@ export default function Home() {
       </header>
       <section className="field-stage" aria-label="Interactive 3D agricultural field">
         <div ref={host} className="three-host" />
+        <div style={{position:"absolute",zIndex:5,top:12,left:12,right:12,display:"flex",gap:7,alignItems:"center",flexWrap:"wrap",pointerEvents:"none"}}>
+          <button onClick={()=>setEditMode(v=>!v)} style={{pointerEvents:"auto",border:0,borderRadius:9,padding:"10px 13px",fontWeight:800,fontSize:11,background:editMode?"#d58a21":"#285b3a",color:"#fff",boxShadow:"0 4px 14px #203b2830"}}>{editMode?"✓ Finish editing":"✎ Edit 3D field"}</button>
+          {editMode&&<><span style={{pointerEvents:"auto",background:"#fff",borderRadius:8,padding:"9px 11px",fontSize:10,fontWeight:700,color:"#285b3a"}}>Drag any object · {selected3D}</span>
+          <button onClick={()=>{if(selectedObject.current)selectedObject.current.rotation.y+=Math.PI/12}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>↻ Rotate</button>
+          <button onClick={()=>{if(selectedObject.current)selectedObject.current.scale.multiplyScalar(1.1)}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>＋ Size</button>
+          <button onClick={()=>{if(selectedObject.current)selectedObject.current.scale.multiplyScalar(.9)}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>− Size</button></>}
+        </div>
+
         <div className="scene-hud" aria-label="Field simulation details">
           <div className="scene-live"><i /> LIVE FIELD SIMULATION</div>
           <div className="scene-stats">
