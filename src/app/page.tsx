@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-export default function Home() {
+export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {\n  const saveSelected3D = () => { const o=selectedObject.current; if(!o)return; try { const saved=JSON.parse(localStorage.getItem("agribot-live-3d-layout")||"{}"); saved[o.name||o.uuid]={x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y,scale:o.scale.x}; localStorage.setItem("agribot-live-3d-layout",JSON.stringify(saved)); } catch {} };
   const host = useRef<HTMLDivElement>(null);
   const cameraPreviewHost = useRef<HTMLDivElement>(null);
   const missionStatus = useRef<HTMLDivElement>(null);
@@ -14,7 +14,7 @@ export default function Home() {
   const [systemRunning, setSystemRunning] = useState(true);
   const [manualPump, setManualPump] = useState(false);
   const [manualValves, setManualValves] = useState([false, false, false, false]);
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(editorOnly);
   const [selected3D, setSelected3D] = useState("Nothing selected");
   const selectedObject = useRef<THREE.Object3D | null>(null);
   const editModeRef = useRef(false);
@@ -681,7 +681,7 @@ export default function Home() {
     const onEditPointerUp = () => {
       if (!draggingObject) return;
       draggingObject = false;
-      controls.enabled = !editModeRef.current;
+      controls.enabled = !draggingObject;
       if (selectedObject.current) {
         const o = selectedObject.current;
         try {
@@ -1001,7 +1001,7 @@ export default function Home() {
           <h1>Precision farming, in 3D</h1>
           <span>A living digital twin of a sensor-guided irrigation field.</span>
         </div>
-        <a href="/edit" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit Everything</a>
+        {editorOnly ? <a href="/" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap"}}>← Back to field</a> : <a href="/edit" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit Everything</a>}
       </header>
       <section className="field-stage" aria-label="Interactive 3D agricultural field">
         <div ref={host} className="three-host" />
@@ -1015,7 +1015,27 @@ export default function Home() {
         </div>
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
-      <section className="rover-camera" aria-label="Rover camera live preview">
+      {editorOnly && <section style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(250px,320px)",gap:14,alignItems:"start",padding:"14px",border:"1px solid #d3e0cf",borderRadius:16,background:"#f9fcf6",boxShadow:"0 12px 30px #35533012"}}>
+        <div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
+            <button onClick={()=>setEditMode(v=>!v)} style={{border:0,borderRadius:9,padding:"10px 13px",background:editMode?"#285b3a":"#e5eee0",color:editMode?"#fff":"#285b3a",fontWeight:800,fontSize:11}}>{editMode?"Object editing: ON":"Object editing: OFF · Orbit view"}</button>
+            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset 3D layout</button>
+          </div>
+          <p style={{fontSize:11,color:"#617663",lineHeight:1.6,margin:"0 0 6px"}}>{editMode?"Tap an object, then drag it across the field. Switch editing OFF to orbit and inspect the scene.":"Orbit and zoom the 3D field; switch object editing ON to reposition an object."}</p>
+          <p style={{fontSize:10,color:"#819180",margin:0}}>Changes save in this browser and also appear on the main 3D field on this device.</p>
+        </div>
+        <div style={{border:"1px solid #dce6d8",borderRadius:12,padding:12,background:"#fff"}}>
+          <div style={{fontSize:10,fontWeight:900,letterSpacing:".12em",color:"#718773",marginBottom:5}}>SELECTED 3D OBJECT</div>
+          <div style={{fontSize:14,fontWeight:900,color:"#285b3a",marginBottom:10}}>{selected3D}</div>
+          {selectedObject.current ? <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
+            <label style={{fontSize:10,color:"#718773"}}>X position<input key={selected3D+"x"} type="number" step=".1" defaultValue={selectedObject.current.position.x.toFixed(2)} onChange={e=>{if(selectedObject.current){selectedObject.current.position.x=Number(e.target.value);saveSelected3D();}}} style={editorInput}/></label>
+            <label style={{fontSize:10,color:"#718773"}}>Z position<input key={selected3D+"z"} type="number" step=".1" defaultValue={selectedObject.current.position.z.toFixed(2)} onChange={e=>{if(selectedObject.current){selectedObject.current.position.z=Number(e.target.value);saveSelected3D();}}} style={editorInput}/></label>
+            <label style={{fontSize:10,color:"#718773",gridColumn:"1 / -1"}}>Rotation · {Math.round((selectedObject.current.rotation.y*180/Math.PI+360)%360)}°<input type="range" min="0" max="6.283" step=".05" defaultValue={selectedObject.current.rotation.y} onChange={e=>{if(selectedObject.current){selectedObject.current.rotation.y=Number(e.target.value);saveSelected3D();}}} style={{width:"100%"}}/></label>
+            <label style={{fontSize:10,color:"#718773",gridColumn:"1 / -1"}}>Scale · {selectedObject.current.scale.x.toFixed(2)}×<input type="range" min=".5" max="2" step=".05" defaultValue={selectedObject.current.scale.x} onChange={e=>{if(selectedObject.current){selectedObject.current.scale.setScalar(Number(e.target.value));saveSelected3D();}}} style={{width:"100%"}}/></label>
+          </div> : <p style={{fontSize:11,color:"#819180",margin:0}}>Turn object editing ON and tap a tank, pump, rover, crop bed, plant, valve or controller in the 3D scene.</p>}
+        </div>
+      </section>}
+      {!editorOnly && <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
             <p className="camera-eyebrow">ROVER CAMERA · 3D SIMULATION</p>
@@ -1033,3 +1053,4 @@ export default function Home() {
     </main>
   );
 }
+\nconst editorInput: React.CSSProperties = {display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:"8px",border:"1px solid #dce6d8",borderRadius:7,background:"#fff",color:"#294b32",fontSize:12};\n
