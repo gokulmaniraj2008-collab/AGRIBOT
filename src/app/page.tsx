@@ -241,8 +241,8 @@ export default function Home() {
     };
     // Suction pipe visibly leaves the tank's lower side and reaches the pump inlet.
     addPipe(new THREE.Vector3(-8.12, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -7.0), 0.105);
-    addPipe(new THREE.Vector3(-8.12, 0.62, -7.0), new THREE.Vector3(-8.12, 0.62, -5.25), 0.105);
-    addPipe(new THREE.Vector3(-8.12, 0.62, -5.25), new THREE.Vector3(-7.85, 0.62, -4.7), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -5.25), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, -5.25), new THREE.Vector3(-7.85, 0.62, -4.7), 0.105);
     // Pump discharge connects to the field-side main header.
     addPipe(new THREE.Vector3(-6.52, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, -4.7), 0.105);
     addPipe(new THREE.Vector3(-6.2, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, 15.0), 0.12);
