@@ -242,8 +242,8 @@ export default function Home() {
     addPipe(new THREE.Vector3(-7.15, 0.62, -5.25), new THREE.Vector3(-6.45, 0.62, -4.7), 0.105);
     // Pump discharge connects to the field-side main header.
     addPipe(new THREE.Vector3(-6.45, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, -4.7), 0.105);
-    addPipe(new THREE.Vector3(-6.2, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, 15.0), 0.12);
-    addPipe(new THREE.Vector3(-6.2, 0.72, 15.0), new THREE.Vector3(4.8, 0.72, 15.0), 0.13);
+    addPipe(new THREE.Vector3(-6.2, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, 16.3), 0.12);
+    addPipe(new THREE.Vector3(-6.2, 0.72, 15.0), new THREE.Vector3(4.8, 0.72, 16.3), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
@@ -253,16 +253,16 @@ export default function Home() {
       // Feed each row from the header, then run a blue irrigation lateral
       // alongside the plants from the first plant (z=7.5) to the last (z=-7.5).
       const lateralX = x + 0.55;
-      addPipe(new THREE.Vector3(x, 0.72, 15.0), new THREE.Vector3(x, 0.72, 12.5), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, 16.3), new THREE.Vector3(x, 0.72, 12.5), 0.085);
       addPipe(new THREE.Vector3(x, 0.72, 12.5), new THREE.Vector3(lateralX, 0.34, 12.0), 0.065);
       addPipe(new THREE.Vector3(lateralX, 0.34, 12.0), new THREE.Vector3(lateralX, 0.34, -12.0), 0.055);
 
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
-      tee.position.set(x, 0.72, 15.0);
+      tee.position.set(x, 0.72, 16.3);
       tee.castShadow = true;
       scene.add(tee);
       const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.89, 15.0);
+      sensorNode.position.set(x, 0.89, 16.3);
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
