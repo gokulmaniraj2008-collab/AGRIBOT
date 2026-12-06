@@ -16,7 +16,7 @@ export default function Home() {
     scene.fog = new THREE.Fog("#dcebd8", 24, 48);
 
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    camera.position.set(12, 12, 15);
+    camera.position.set(15, 13, 17);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -27,7 +27,7 @@ export default function Home() {
     mount.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.6, 0);
+    controls.target.set(1.1, 0.6, 0);
     controls.enableDamping = true;
     controls.minDistance = 8;
     controls.maxDistance = 28;
@@ -45,7 +45,7 @@ export default function Home() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(15, 0.45, 19),
+      new THREE.BoxGeometry(21, 0.45, 19),
       new THREE.MeshStandardMaterial({ color: "#79583a", roughness: 1 })
     );
     ground.position.y = -0.24;
@@ -53,7 +53,7 @@ export default function Home() {
     scene.add(ground);
 
     const topSoil = new THREE.Mesh(
-      new THREE.BoxGeometry(14.6, 0.08, 18.6),
+      new THREE.BoxGeometry(20.6, 0.08, 18.6),
       new THREE.MeshStandardMaterial({ color: "#9b7048", roughness: 1 })
     );
     topSoil.position.y = 0.025;
@@ -105,7 +105,17 @@ export default function Home() {
       }
     }
 
-    // One water-storage tank beside the crop rows.
+    // Separate utility zone for water storage and pumping equipment.
+    const utilityPad = new THREE.Mesh(
+      new THREE.BoxGeometry(4.8, 0.18, 6.2),
+      new THREE.MeshStandardMaterial({ color: "#b9b9ad", roughness: 0.95 })
+    );
+    utilityPad.position.set(8.15, 0.12, -5.9);
+    utilityPad.receiveShadow = true;
+    utilityPad.castShadow = true;
+    scene.add(utilityPad);
+
+    // Water storage tank.
     const tank = new THREE.Group();
     const tankBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.72, 0.78, 2.25, 32),
@@ -115,25 +125,63 @@ export default function Home() {
     tankBody.castShadow = true;
     tankBody.receiveShadow = true;
     tank.add(tankBody);
-
     const tankTop = new THREE.Mesh(
       new THREE.CylinderGeometry(0.73, 0.73, 0.12, 32),
       new THREE.MeshStandardMaterial({ color: "#347e9e", roughness: 0.48 })
     );
     tankTop.position.y = 2.43;
-    tankTop.castShadow = true;
     tank.add(tankTop);
-
     const tankLid = new THREE.Mesh(
       new THREE.CylinderGeometry(0.25, 0.25, 0.12, 24),
       new THREE.MeshStandardMaterial({ color: "#d7e8e9", roughness: 0.55 })
     );
     tankLid.position.y = 2.55;
     tank.add(tankLid);
-
-    tank.position.set(6.15, 0.08, -7.6);
+    tank.position.set(8.9, 0.22, -7.0);
     scene.add(tank);
 
+    // Motor pump on a small base beside the tank.
+    const pump = new THREE.Group();
+    const pumpBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.45, 0.18, 0.9),
+      new THREE.MeshStandardMaterial({ color: "#555b60", roughness: 0.8 })
+    );
+    pumpBase.position.y = 0.18;
+    pump.add(pumpBase);
+    const motor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.85, 24),
+      new THREE.MeshStandardMaterial({ color: "#e27a35", metalness: 0.35, roughness: 0.45 })
+    );
+    motor.rotation.z = Math.PI / 2;
+    motor.position.set(-0.08, 0.65, 0);
+    motor.castShadow = true;
+    pump.add(motor);
+    const pumpHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.55, 0.48),
+      new THREE.MeshStandardMaterial({ color: "#347e9e", metalness: 0.25, roughness: 0.5 })
+    );
+    pumpHead.position.set(0.63, 0.52, 0);
+    pumpHead.castShadow = true;
+    pump.add(pumpHead);
+    pump.position.set(7.15, 0.22, -4.7);
+    scene.add(pump);
+
+    // Blue pipeline: tank outlet -> motor pump -> field-side distribution line.
+    const pipeMaterial = new THREE.MeshStandardMaterial({ color: "#287fae", metalness: 0.35, roughness: 0.35 });
+    const addPipe = (a: THREE.Vector3, b: THREE.Vector3, radius = 0.095) => {
+      const direction = new THREE.Vector3().subVectors(b, a);
+      const pipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, direction.length(), 16),
+        pipeMaterial
+      );
+      pipe.position.copy(a).add(b).multiplyScalar(0.5);
+      pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      pipe.castShadow = true;
+      scene.add(pipe);
+    };
+    addPipe(new THREE.Vector3(8.15, 0.55, -5.9), new THREE.Vector3(7.65, 0.55, -4.7), 0.09);
+    addPipe(new THREE.Vector3(7.65, 0.55, -4.7), new THREE.Vector3(6.0, 0.55, -4.7), 0.09);
+    addPipe(new THREE.Vector3(6.0, 0.55, -4.7), new THREE.Vector3(5.85, 0.55, 8.2), 0.11);
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
     for (const z of [-9.15, 9.15]) {
