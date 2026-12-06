@@ -319,7 +319,8 @@ export default function Home() {
       new THREE.Vector3(0, 0.18, -12.0),
       new THREE.Vector3(0, 0.18, 12.0),
       new THREE.Vector3(-3.2, 0.18, 12.0),
-      new THREE.Vector3(-3.2, 0.18, -12.0)
+      new THREE.Vector3(-3.2, 0.18, -12.0),
+      new THREE.Vector3(3.2, 0.18, 12.0)
     ];
     const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
@@ -509,17 +510,19 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    // Build plant-by-plant inspection waypoints along all three inter-row aisles.
-    const entryRoute: THREE.Vector3[] = [new THREE.Vector3(6.4, 0.02, -7.0), new THREE.Vector3(6.4, 0.02, 12.0)];
-    const aisleStops = (x: number, from: number, to: number) => {
-      const direction = to > from ? 1 : -1;
-      for (let z = from; direction > 0 ? z <= to : z >= to; z += direction * 1.5) entryRoute.push(new THREE.Vector3(x, 0.02, z));
-    };
-    aisleStops(3.2, 12, -12);
-    entryRoute.push(new THREE.Vector3(0, 0.02, -12));
-    aisleStops(0, -12, 12);
-    entryRoute.push(new THREE.Vector3(-3.2, 0.02, 12));
-    aisleStops(-3.2, 12, -12);
+    // Check only the first and last plant positions in each row pair, then return
+    // to the starting end of the field to wait for irrigation water to arrive.
+    const entryRoute: THREE.Vector3[] = [
+      new THREE.Vector3(6.4, 0.02, -7.0),
+      new THREE.Vector3(6.4, 0.02, 12.0),
+      new THREE.Vector3(3.2, 0.02, 12.0),
+      new THREE.Vector3(3.2, 0.02, -12.0),
+      new THREE.Vector3(0, 0.02, -12.0),
+      new THREE.Vector3(0, 0.02, 12.0),
+      new THREE.Vector3(-3.2, 0.02, 12.0),
+      new THREE.Vector3(-3.2, 0.02, -12.0),
+      new THREE.Vector3(3.2, 0.02, 12.0)
+    ];
     const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
     let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
@@ -550,7 +553,7 @@ export default function Home() {
     const wirelessSignal = new THREE.Line(new THREE.BufferGeometry().setFromPoints([rover.position.clone(), new THREE.Vector3(-9.45, 1.0, 8.1)]), signalMaterial);
     wirelessSignal.computeLineDistances(); wirelessSignal.visible = false; scene.add(wirelessSignal);
     const updateMissionStatus = (message: string) => { if (missionStatus.current) missionStatus.current.textContent = message; };
-    updateMissionStatus("ROW-BY-ROW AUTO ROUTE · Rover entering the first inter-row aisle");
+    updateMissionStatus("ENDPOINT CHECK · Rover checks only the first and last plant in every row");
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
@@ -574,7 +577,7 @@ export default function Home() {
           rover.position.copy(target);
           if (waypoint >= 2) {
             missionPhase = "lowering"; phaseTime = 0;
-            updateMissionStatus("ROW INSPECTION · Rover stopped beside the next plant pair · lowering both probes");
+            updateMissionStatus("ENDPOINT CHECK · Stopped at row end · lowering both moisture probes");
           } else { waypoint += 1; }
         }
       } else if (missionPhase === "lowering" && systemRunningRef.current) {
@@ -590,7 +593,7 @@ export default function Home() {
         rowMoisture[adjacentRows[1]] = rightMoisture;
         if (phaseTime >= 0.45) {
           missionPhase = "retracting"; phaseTime = 0;
-          updateMissionStatus("PLANT CHECKED · Moisture recorded · retracting probes before moving to the next plant");
+          updateMissionStatus("ENDPOINT RECORDED · First/last plant moisture saved · retracting probes");
         }
       } else if (missionPhase === "retracting" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.3, 1);
@@ -601,12 +604,13 @@ export default function Home() {
           if (waypoint >= entryRoute.length) {
             roverStopped = true; missionPhase = "watering"; wateringElapsed = 0;
             rowMoisture.forEach((moisture, row) => { valveOn[row] = moisture < 35; });
+            soilProbes.forEach((probe) => { probe.position.y = -0.18; });
             pumpRunning = valveOn.some(Boolean);
             wirelessSignal.visible = true;
-            updateMissionStatus("ALL FOUR ROWS INSPECTED · Irrigation started · animated water flowing from far header toward row ends");
+            updateMissionStatus("ALL ROW ENDPOINTS CHECKED · Rover waiting at the starting end with probes inserted · watching for water arriving from the far end");
           } else {
             missionPhase = "moving";
-            updateMissionStatus("MOVING TO NEXT PLANT · Row-by-row serpentine route");
+            updateMissionStatus("MOVING TO NEXT ROW END · Checking only the first and last plants");
           }
         }
       } else if (missionPhase === "watering" && systemRunningRef.current) {
@@ -618,6 +622,7 @@ export default function Home() {
           particle.scale.setScalar(0.8 + 0.25 * Math.sin(wateringElapsed * 7 + offset));
         });
         if (wateringElapsed >= 10) {
+          soilProbes.forEach((probe) => { probe.position.y = 0.24; });
           valveOn.fill(false); pumpRunning = false;
           flowParticles.forEach((particle) => { particle.visible = false; });
           missionPhase = "returning";
