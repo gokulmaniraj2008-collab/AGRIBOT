@@ -152,7 +152,7 @@ export default function Home() {
       new THREE.BoxGeometry(4.8, 0.18, 6.2),
       new THREE.MeshStandardMaterial({ color: "#b9b9ad", roughness: 0.95 })
     );
-    utilityPad.position.set(8.15, 0.12, -5.9);
+    utilityPad.position.set(-8.15, 0.12, -5.9);
     utilityPad.receiveShadow = true;
     utilityPad.castShadow = true;
     scene.add(utilityPad);
@@ -187,7 +187,7 @@ export default function Home() {
     );
     tankLid.position.y = 2.55;
     tank.add(tankLid);
-    tank.position.set(8.9, 0.22, -7.0);
+    tank.position.set(-8.9, 0.22, -7.0);
     scene.add(tank);
 
     // Motor pump on a small base beside the tank.
@@ -220,7 +220,7 @@ export default function Home() {
     pumpHead.position.set(0.63, 0.52, 0);
     pumpHead.castShadow = true;
     pump.add(pumpHead);
-    pump.position.set(7.15, 0.22, -4.7);
+    pump.position.set(-7.15, 0.22, -4.7);
     scene.add(pump);
 
     // Blue pipeline: tank outlet -> motor pump -> field-side distribution line.
@@ -237,13 +237,13 @@ export default function Home() {
       scene.add(pipe);
     };
     // Suction pipe visibly leaves the tank's lower side and reaches the pump inlet.
-    addPipe(new THREE.Vector3(8.12, 0.62, -7.0), new THREE.Vector3(7.15, 0.62, -7.0), 0.105);
-    addPipe(new THREE.Vector3(7.15, 0.62, -7.0), new THREE.Vector3(7.15, 0.62, -5.25), 0.105);
-    addPipe(new THREE.Vector3(7.15, 0.62, -5.25), new THREE.Vector3(6.45, 0.62, -4.7), 0.105);
+    addPipe(new THREE.Vector3(-8.12, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -7.0), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -5.25), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, -5.25), new THREE.Vector3(-6.45, 0.62, -4.7), 0.105);
     // Pump discharge connects to the field-side main header.
-    addPipe(new THREE.Vector3(7.86, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, -4.7), 0.105);
-    addPipe(new THREE.Vector3(8.15, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, 14.0), 0.12);
-    addPipe(new THREE.Vector3(8.15, 0.72, 14.0), new THREE.Vector3(-4.8, 0.72, 14.0), 0.13);
+    addPipe(new THREE.Vector3(-6.45, 0.72, -4.7), new THREE.Vector3(-8.15, 0.72, -4.7), 0.105);
+    addPipe(new THREE.Vector3(-8.15, 0.72, -4.7), new THREE.Vector3(-8.15, 0.72, 14.0), 0.12);
+    addPipe(new THREE.Vector3(-8.15, 0.72, 14.0), new THREE.Vector3(4.8, 0.72, 14.0), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
@@ -268,8 +268,8 @@ export default function Home() {
     });
     // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
-      new THREE.Vector3(8.15, 0.18, 6.2),
-      new THREE.Vector3(8.15, 0.18, 14.0),
+      new THREE.Vector3(-8.15, 0.18, 6.2),
+      new THREE.Vector3(-8.15, 0.18, 14.0),
       new THREE.Vector3(-3.2, 0.18, 14.0),
       new THREE.Vector3(-3.2, 0.18, -12.5),
       new THREE.Vector3(0, 0.18, -12.5),
@@ -364,7 +364,7 @@ export default function Home() {
     }
 
     // Rover starts in its parking bay on the same right-hand service side as the tank.
-    rover.position.set(8.15, 0.02, 6.2);
+    rover.position.set(-8.15, 0.02, 6.2);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -435,7 +435,7 @@ export default function Home() {
     );
     exitLane.position.set(2.95, 0.22, 0.9);
     parkingBay.add(exitLane);
-    parkingBay.position.set(8.15, 0, 6.2);
+    parkingBay.position.set(-8.15, 0, 6.2);
     scene.add(parkingBay);
 
     // Natural field edge.
@@ -462,8 +462,8 @@ export default function Home() {
     // Follow the sketched serpentine path to the far-end finish, then retrace
     // the same route back to the parking bay before repeating.
     const outboundTrip = [
-      new THREE.Vector3(8.15, 0.02, 6.2),
-      new THREE.Vector3(8.15, 0.02, 14.0),
+      new THREE.Vector3(-8.15, 0.02, 6.2),
+      new THREE.Vector3(-8.15, 0.02, 14.0),
       new THREE.Vector3(-3.2, 0.02, 14.0),
       new THREE.Vector3(-3.2, 0.02, -12.5),
       new THREE.Vector3(0, 0.02, -12.5),
