@@ -6,7 +6,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {\n  const saveSelected3D = () => { const o=selectedObject.current; if(!o)return; try { const saved=JSON.parse(localStorage.getItem("agribot-live-3d-layout")||"{}"); saved[o.name||o.uuid]={x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y,scale:o.scale.x}; localStorage.setItem("agribot-live-3d-layout",JSON.stringify(saved)); } catch {} };
+export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
+  const saveSelected3D = () => { const o=selectedObject.current; if(!o)return; try { const saved=JSON.parse(localStorage.getItem("agribot-live-3d-layout")||"{}"); saved[o.name||o.uuid]={x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y,scale:o.scale.x}; localStorage.setItem("agribot-live-3d-layout",JSON.stringify(saved)); } catch {} };
   const host = useRef<HTMLDivElement>(null);
   const cameraPreviewHost = useRef<HTMLDivElement>(null);
   const missionStatus = useRef<HTMLDivElement>(null);
@@ -1049,8 +1050,9 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
           <span className="camera-feed-label">ROVER POV</span>
         </div>
         <p className="camera-note">This is a live-rendered 3D simulation from the rover's mounted camera; it does not require a physical camera stream.</p>
-      </section>
+      </section>}
     </main>
   );
 }
-\nconst editorInput: React.CSSProperties = {display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:"8px",border:"1px solid #dce6d8",borderRadius:7,background:"#fff",color:"#294b32",fontSize:12};\n
+
+const editorInput: React.CSSProperties = {display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:"8px",border:"1px solid #dce6d8",borderRadius:7,background:"#fff",color:"#294b32",fontSize:12};
