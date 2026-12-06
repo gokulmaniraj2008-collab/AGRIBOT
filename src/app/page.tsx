@@ -105,7 +105,36 @@ export default function Home() {
       }
     }
 
-    // A simple natural field edge; no machinery or irrigation equipment.
+    // One water-storage tank beside the crop rows.
+    const tank = new THREE.Group();
+    const tankBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.72, 0.78, 2.25, 32),
+      new THREE.MeshStandardMaterial({ color: "#4b9fc2", roughness: 0.42, metalness: 0.12 })
+    );
+    tankBody.position.y = 1.25;
+    tankBody.castShadow = true;
+    tankBody.receiveShadow = true;
+    tank.add(tankBody);
+
+    const tankTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.73, 0.73, 0.12, 32),
+      new THREE.MeshStandardMaterial({ color: "#347e9e", roughness: 0.48 })
+    );
+    tankTop.position.y = 2.43;
+    tankTop.castShadow = true;
+    tank.add(tankTop);
+
+    const tankLid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.25, 0.12, 24),
+      new THREE.MeshStandardMaterial({ color: "#d7e8e9", roughness: 0.55 })
+    );
+    tankLid.position.y = 2.55;
+    tank.add(tankLid);
+
+    tank.position.set(6.15, 0.08, -7.6);
+    scene.add(tank);
+
+    // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
     for (const z of [-9.15, 9.15]) {
       const edge = new THREE.Mesh(new THREE.BoxGeometry(15, 0.12, 0.28), edgeMaterial);
