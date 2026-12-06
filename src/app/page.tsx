@@ -13,10 +13,10 @@ export default function Home() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#dcebd8");
-    scene.fog = new THREE.Fog("#dcebd8", 24, 48);
+    scene.fog = new THREE.Fog("#dcebd8", 34, 68);
 
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
-    camera.position.set(18, 15, 20);
+    camera.position.set(23, 19, 27);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -33,7 +33,7 @@ export default function Home() {
     controls.target.set(1.5, 0.65, 0);
     controls.enableDamping = true;
     controls.minDistance = 8;
-    controls.maxDistance = 28;
+    controls.maxDistance = 42;
     controls.maxPolarAngle = Math.PI * 0.48;
 
     scene.add(new THREE.HemisphereLight("#e9f4ff", "#67513b", 1.55));
@@ -66,7 +66,7 @@ export default function Home() {
     soilTexture.repeat.set(5, 5); soilTexture.colorSpace = THREE.SRGBColorSpace;
 
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(21, 0.45, 19),
+      new THREE.BoxGeometry(21, 0.45, 29),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b18a64", roughness: 1 })
     );
     ground.position.y = -0.24;
@@ -74,7 +74,7 @@ export default function Home() {
     scene.add(ground);
 
     const topSoil = new THREE.Mesh(
-      new THREE.BoxGeometry(20.6, 0.08, 18.6),
+      new THREE.BoxGeometry(20.6, 0.08, 28.6),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#c39a70", roughness: 1 })
     );
     topSoil.position.y = 0.025;
@@ -92,14 +92,14 @@ export default function Home() {
     // Four parallel raised crop beds, with plants spaced evenly along each row.
     for (let row = 0; row < 4; row++) {
       const x = -4.8 + row * 3.2;
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 17.6), bedMaterial);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 26.4), bedMaterial);
       bed.position.set(x, 0.13, 0);
       bed.castShadow = true;
       bed.receiveShadow = true;
       scene.add(bed);
 
-      for (let i = 0; i < 11; i++) {
-        const z = -7.5 + i * 1.5;
+      for (let i = 0; i < 17; i++) {
+        const z = -12 + i * 1.5;
         const plant = new THREE.Group();
         plant.position.set(x, 0.23, z);
 
@@ -242,8 +242,8 @@ export default function Home() {
     addPipe(new THREE.Vector3(7.15, 0.62, -5.25), new THREE.Vector3(6.45, 0.62, -4.7), 0.105);
     // Pump discharge connects to the field-side main header.
     addPipe(new THREE.Vector3(7.86, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, -4.7), 0.105);
-    addPipe(new THREE.Vector3(8.15, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, 8.7), 0.12);
-    addPipe(new THREE.Vector3(8.15, 0.72, 8.7), new THREE.Vector3(-4.8, 0.72, 8.7), 0.13);
+    addPipe(new THREE.Vector3(8.15, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, 14.0), 0.12);
+    addPipe(new THREE.Vector3(8.15, 0.72, 14.0), new THREE.Vector3(-4.8, 0.72, 14.0), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
@@ -253,26 +253,26 @@ export default function Home() {
       // Feed each row from the header, then run a blue irrigation lateral
       // alongside the plants from the first plant (z=7.5) to the last (z=-7.5).
       const lateralX = x + 0.55;
-      addPipe(new THREE.Vector3(x, 0.72, 8.7), new THREE.Vector3(x, 0.72, 8.15), 0.085);
-      addPipe(new THREE.Vector3(x, 0.72, 8.15), new THREE.Vector3(lateralX, 0.34, 7.5), 0.065);
-      addPipe(new THREE.Vector3(lateralX, 0.34, 7.5), new THREE.Vector3(lateralX, 0.34, -7.5), 0.055);
+      addPipe(new THREE.Vector3(x, 0.72, 14.0), new THREE.Vector3(x, 0.72, 12.5), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, 12.5), new THREE.Vector3(lateralX, 0.34, 12.0), 0.065);
+      addPipe(new THREE.Vector3(lateralX, 0.34, 12.0), new THREE.Vector3(lateralX, 0.34, -12.0), 0.055);
 
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
-      tee.position.set(x, 0.72, 8.7);
+      tee.position.set(x, 0.72, 14.0);
       tee.castShadow = true;
       scene.add(tee);
       const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.89, 8.7);
+      sensorNode.position.set(x, 0.89, 14.0);
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
     // Rover route: central aisle between the two middle crop rows.
     const routePoints = [
       new THREE.Vector3(-7.35, 0.18, 6.2), // parking bay
-      new THREE.Vector3(-7.35, 0.18, 9.5), // clear the shelter
-      new THREE.Vector3(0, 0.18, 9.5),     // travel around the field edge
-      new THREE.Vector3(0, 0.18, 8.0),     // enter the crop-row aisle
-      new THREE.Vector3(0, 0.18, -8.0)     // field end
+      new THREE.Vector3(-7.35, 0.18, 14.0), // clear the shelter
+      new THREE.Vector3(0, 0.18, 14.0),     // travel around the field edge
+      new THREE.Vector3(0, 0.18, 12.5),     // enter the crop-row aisle
+      new THREE.Vector3(0, 0.18, -12.5)     // field end
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -284,7 +284,7 @@ export default function Home() {
 
     // Direction arrows along the planned rover path.
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
-    for (const z of [5.8, 2.2, -1.4, -5.0]) {
+    for (const z of [9.5, 5.5, 1.5, -2.5, -6.5, -10.5]) {
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
       arrow.rotation.x = Math.PI / 2;
       arrow.position.set(0, 0.22, z);
@@ -430,7 +430,7 @@ export default function Home() {
 
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
-    for (const z of [-9.15, 9.15]) {
+    for (const z of [-14.15, 14.15]) {
       const edge = new THREE.Mesh(new THREE.BoxGeometry(15, 0.12, 0.28), edgeMaterial);
       edge.position.set(0, 0.12, z);
       scene.add(edge);
@@ -453,10 +453,10 @@ export default function Home() {
     // enters the central aisle, reaches the far end, then retraces the same path.
     const trip = [
       new THREE.Vector3(-7.35, 0.02, 6.2),
-      new THREE.Vector3(-7.35, 0.02, 9.5),
-      new THREE.Vector3(0, 0.02, 9.5),
-      new THREE.Vector3(0, 0.02, 8.0),
-      new THREE.Vector3(0, 0.02, -8.0),
+      new THREE.Vector3(-7.35, 0.02, 14.0),
+      new THREE.Vector3(0, 0.02, 14.0),
+      new THREE.Vector3(0, 0.02, 12.5),
+      new THREE.Vector3(0, 0.02, -12.5),
       new THREE.Vector3(0, 0.02, 8.0),
       new THREE.Vector3(0, 0.02, 9.5),
       new THREE.Vector3(-7.35, 0.02, 9.5),
