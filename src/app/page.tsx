@@ -524,6 +524,7 @@ export default function Home() {
     let phaseTime = 0;
     let leftMoisture = 28;
     let rightMoisture = 43;
+    const rowMoisture = [28, 43, 28, 43];
     let pumpRunning = false;
     let roverStopped = false;
     let wateringElapsed = 0;
@@ -581,6 +582,10 @@ export default function Home() {
       } else if (missionPhase === "monitoring" && systemRunningRef.current) {
         leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18 + waypoint));
         rightMoisture = 43 + Math.round(2 * Math.sin(clock.elapsedTime * 0.14 + waypoint));
+        const aisleX = rover.position.x;
+        const adjacentRows = aisleX > 1.5 ? [2, 3] : aisleX < -1.5 ? [0, 1] : [1, 2];
+        rowMoisture[adjacentRows[0]] = leftMoisture;
+        rowMoisture[adjacentRows[1]] = rightMoisture;
         if (phaseTime >= 0.45) {
           missionPhase = "retracting"; phaseTime = 0;
           updateMissionStatus("PLANT CHECKED · Moisture recorded · retracting probes before moving to the next plant");
@@ -593,8 +598,7 @@ export default function Home() {
           waypoint += 1; phaseTime = 0;
           if (waypoint >= entryRoute.length) {
             roverStopped = true; missionPhase = "watering"; wateringElapsed = 0;
-            valveOn[0] = leftMoisture < 35; valveOn[1] = leftMoisture < 35;
-            valveOn[2] = rightMoisture < 35; valveOn[3] = rightMoisture < 35;
+            rowMoisture.forEach((moisture, row) => { valveOn[row] = moisture < 35; });
             pumpRunning = valveOn.some(Boolean);
             wirelessSignal.visible = true;
             updateMissionStatus("ALL FOUR ROWS INSPECTED · Irrigation started · animated water flowing from far header toward row ends");
@@ -696,7 +700,7 @@ export default function Home() {
           <article className="diagram-card"><span className="diagram-tag">01 · ROVER ELECTRICAL</span><h3>Mobile rover wiring</h3><div className="flow-stack"><b>Battery pack</b><i>↓ DC power</i><b>Buck converter · regulated 5V / 3.3V</b><i>↓</i><b>Rover ESP32</b><div className="branch-lines"><span>L298N → 4 DC geared motors · wheel encoders</span><span>ESP32-CAM → plant detection</span><span>Capacitive probe L + R</span><span>NEO-6M GPS → UART</span></div></div><small>Power wiring is separate from sensor signal and wireless data links.</small></article>
           <article className="diagram-card"><span className="diagram-tag">02 · TANK CONTROLLER</span><h3>Central controller wiring</h3><div className="flow-stack"><b>Central ESP32</b><i>↓ GPIO control signals</i><div className="branch-lines"><span>Driver CH1 → Solenoid valve 1</span><span>Driver CH2 → Solenoid valve 2</span><span>Driver CH3 → Solenoid valve 3</span><span>Driver CH4 → Solenoid valve 4</span><span>Pump driver → DC / AC pump*</span></div></div><small>*Use a correctly rated isolated driver, flyback protection for DC coils and mains protection where applicable.</small></article>
           <article className="diagram-card"><span className="diagram-tag">03 · WATER NETWORK</span><h3>Opposite-end irrigation</h3><div className="water-flow"><b>Tank</b><i>→</i><b>Pump</b><i>→</i><b>Main header at far end</b><i>↓</i><div className="water-rows"><span>Valve 1 → Row 1</span><span>Valve 2 → Row 2</span><span>Valve 3 → Row 3</span><span>Valve 4 → Row 4</span></div><i>Water advances far end → starting end</i></div><small>Blue line represents water pipe; wireless telemetry is shown separately in the 3D scene.</small></article>
-          <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Drive into central lane between crop rows 2 and 3</li><li>Detect first plant on left and right with camera</li><li>Stop; align exactly two probes at both root zones</li><li>Insert probes 5 cm and continuously read moisture</li><li>Send left/right readings and GPS to tank ESP32</li><li>Open only required zone valve; run pump</li><li>Stop on target moisture, no-flow, fault or timeout</li></ol></article>
+          <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Enter the aisle beside crop row 4 and inspect plant pairs</li><li>Travel the three inter-row aisles in a serpentine row-by-row route</li><li>Pause at each plant pair; lower exactly two probes to 5 cm</li><li>Record left/right moisture, retract probes and continue</li><li>Send row readings to the central ESP32 controller</li><li>Open only the dry row valves and animate water flow from the far header</li><li>Stop on target moisture, no-flow, sensor fault or maximum run-time</li></ol></article>
         </div>
 
       </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
