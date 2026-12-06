@@ -559,10 +559,8 @@ export default function Home() {
     );
     waterPulse.visible = false;
     scene.add(waterPulse);
-    const pumpLamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 16, 12),
-      new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 })
-    );
+    const pumpLampMaterial = new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 });
+    const pumpLamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), pumpLampMaterial);
     pumpLamp.position.set(-7.15, 1.12, 8.5);
     scene.add(pumpLamp);
     const signalMaterial = new THREE.LineDashedMaterial({ color: "#37c8ee", dashSize: 0.28, gapSize: 0.16, transparent: true, opacity: 0.9 });
@@ -657,9 +655,9 @@ export default function Home() {
         }
       }
 
-      pumpLamp.material = pumpRunning
-        ? new THREE.MeshStandardMaterial({ color: "#45e68c", emissive: "#16c96b", emissiveIntensity: 2.2 })
-        : new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 });
+      pumpLampMaterial.color.set(pumpRunning ? "#45e68c" : "#35c878");
+      pumpLampMaterial.emissive.set(pumpRunning ? "#16c96b" : "#147c43");
+      pumpLampMaterial.emissiveIntensity = pumpRunning ? 2.2 : 0.8;
       if (waterFlow) {
         waterPulse.position.set(missionPoints[plantIndex].x - 0.45, 0.26, missionPoints[plantIndex].z);
       }
