@@ -6,7 +6,6 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export default function Home() {
   const host = useRef<HTMLDivElement>(null);
-  const cameraPreviewHost = useRef<HTMLDivElement>(null);
   const missionStatus = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"AUTO" | "MANUAL">("AUTO");
   const [systemRunning, setSystemRunning] = useState(true);
@@ -36,15 +35,6 @@ export default function Home() {
     renderer.shadowMap.autoUpdate = true;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
-    const previewMount = cameraPreviewHost.current;
-    const previewRenderer = previewMount ? new THREE.WebGLRenderer({ antialias: true, alpha: false }) : null;
-    const roverCamera = new THREE.PerspectiveCamera(72, 16 / 9, 0.08, 90);
-    if (previewRenderer && previewMount) {
-      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-      previewRenderer.setSize(previewMount.clientWidth, previewMount.clientHeight);
-      previewMount.appendChild(previewRenderer.domElement);
-    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(1.5, 0.65, 0);
@@ -402,10 +392,6 @@ export default function Home() {
 
     // Rover starts in the parking bay on the right side, opposite the tank and pump.
     rover.position.set(8.9, 0.02, -7.0);
-    // Virtual camera is mounted at the same location as the rover camera lens.
-    roverCamera.position.set(0, 1.55, -0.19);
-    roverCamera.lookAt(0, 1.48, -18);
-    rover.add(roverCamera);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -494,13 +480,6 @@ export default function Home() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
-      if (previewRenderer && previewMount) {
-        const previewWidth = previewMount.clientWidth;
-        const previewHeight = previewMount.clientHeight;
-        roverCamera.aspect = previewWidth / Math.max(previewHeight, 1);
-        roverCamera.updateProjectionMatrix();
-        previewRenderer.setSize(previewWidth, previewHeight);
-      }
     };
     const observer = new ResizeObserver(resize);
     observer.observe(mount);
@@ -518,9 +497,9 @@ export default function Home() {
     aisleStops(0, -12, 12);
     entryRoute.push(new THREE.Vector3(-3.2, 0.02, 12));
     aisleStops(-3.2, 12, -12);
-    const targetStop = entryRoute[entryRoute.length - 1];
+    const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
-    let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "complete" = "moving";
+    let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
     let phaseTime = 0;
     let leftMoisture = 28;
     let rightMoisture = 43;
@@ -618,8 +597,28 @@ export default function Home() {
         if (wateringElapsed >= 10) {
           valveOn.fill(false); pumpRunning = false;
           flowParticles.forEach((particle) => { particle.visible = false; });
-          missionPhase = "complete";
-          updateMissionStatus("IRRIGATION CYCLE COMPLETE");
+          missionPhase = "returning";
+          waypoint = 0;
+          roverStopped = false;
+          phaseTime = 0;
+          updateMissionStatus("IRRIGATION COMPLETE · Rover returning to the parking bay along the marked route");
+        }
+      } else if (missionPhase === "returning" && systemRunningRef.current) {
+        const target = returnRoute[waypoint];
+        const dx = target.x - rover.position.x, dz = target.z - rover.position.z;
+        const distance = Math.hypot(dx, dz), step = Math.min(roverSpeed * delta, distance);
+        if (distance > 0.0001) {
+          rover.rotation.y = Math.atan2(-dx, -dz);
+          rover.position.x += dx / distance * step; rover.position.z += dz / distance * step;
+          roverWheels.forEach((wheel) => { wheel.rotation.x += step / 0.22; });
+        }
+        if (distance <= step + 0.0001) {
+          rover.position.copy(target);
+          waypoint += 1;
+          if (waypoint >= returnRoute.length) {
+            missionPhase = "complete";
+            updateMissionStatus("MISSION COMPLETE · Rover safely returned to the parking bay");
+          }
         }
       }
 
@@ -638,7 +637,6 @@ export default function Home() {
       }
       controls.update();
       renderer.render(scene, camera);
-      if (previewRenderer) previewRenderer.render(scene, roverCamera);
     };
     animate();
 
@@ -655,10 +653,6 @@ export default function Home() {
       });
       renderer.dispose();
       renderer.domElement.remove();
-      if (previewRenderer) {
-        previewRenderer.dispose();
-        previewRenderer.domElement.remove();
-      }
     };
   }, []);
 
@@ -703,22 +697,6 @@ export default function Home() {
           <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Enter the aisle beside crop row 4 and inspect plant pairs</li><li>Travel the three inter-row aisles in a serpentine row-by-row route</li><li>Pause at each plant pair; lower exactly two probes to 5 cm</li><li>Record left/right moisture, retract probes and continue</li><li>Send row readings to the central ESP32 controller</li><li>Open only the dry row valves and animate water flow from the far header</li><li>Stop on target moisture, no-flow, sensor fault or maximum run-time</li></ol></article>
         </div>
 
-      </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
-        <div className="camera-heading">
-          <div>
-            <p className="camera-eyebrow">ROVER CAMERA · 3D SIMULATION</p>
-            <h2>Live rover viewpoint</h2>
-            <span className="camera-subtitle">Simulated ESP32-CAM viewpoint from the stationary monitoring position.</span>
-          </div>
-          <span className="camera-status camera-live"><i /> Simulation live</span>
-        </div>
-        <div className="camera-screen camera-simulation-screen">
-          <div ref={cameraPreviewHost} className="camera-preview-host" />
-          <span className="camera-feed-label">ROVER POV</span>
-        </div>
-        <p className="camera-note">This is a live-rendered 3D simulation from the rover's mounted camera; it does not require a physical camera stream.</p>
-      </section>
-      
-    </main>
+      </section>\n    </main>
   );
 }
