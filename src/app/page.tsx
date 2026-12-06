@@ -312,14 +312,8 @@ export default function Home() {
       new THREE.Vector3(8.9, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, 16.0),
-      new THREE.Vector3(4.8, 0.18, 16.0),
-      new THREE.Vector3(4.8, 0.18, -12.0),
-      new THREE.Vector3(1.6, 0.18, -12.0),
-      new THREE.Vector3(1.6, 0.18, 12.0),
-      new THREE.Vector3(-1.6, 0.18, 12.0),
-      new THREE.Vector3(-1.6, 0.18, -12.0),
-      new THREE.Vector3(-4.8, 0.18, -12.0),
-      new THREE.Vector3(-4.8, 0.18, 16.0)
+      new THREE.Vector3(0, 0.18, 16.0),
+      new THREE.Vector3(0, 0.18, 12.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -329,25 +323,10 @@ export default function Home() {
     routeLine.computeLineDistances();
     scene.add(routeLine);
 
-    // Separate outside return street takes the rover back to the right-side parking bay.
-    const returnRoutePoints = [
-      new THREE.Vector3(-4.8, 0.19, 16.0),
-      new THREE.Vector3(10.8, 0.19, 16.0),
-      new THREE.Vector3(10.8, 0.19, -7.0),
-      new THREE.Vector3(8.9, 0.19, -7.0)
-    ];
-    const returnRouteLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(returnRoutePoints),
-      new THREE.LineDashedMaterial({ color: "#35a7d8", dashSize: 0.5, gapSize: 0.28, linewidth: 2 })
-    );
-    returnRouteLine.computeLineDistances();
-    scene.add(returnRouteLine);
-
-    // Direction markers for the complete perimeter + serpentine route.
+    // Rover stops at the first plant pair; there is intentionally no return route during irrigation.
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
-    const returnArrowMaterial = new THREE.MeshStandardMaterial({ color: "#35a7d8", roughness: 0.65 });
-    const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right" | "left", material = arrowMaterial) => {
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), material);
+    const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right" | "left") => {
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
       if (direction === "down") arrow.rotation.x = Math.PI / 2;
       if (direction === "up") arrow.rotation.x = -Math.PI / 2;
       if (direction === "right") arrow.rotation.z = -Math.PI / 2;
@@ -356,20 +335,12 @@ export default function Home() {
       arrow.castShadow = true;
       scene.add(arrow);
     };
-    // Yellow arrows show the compact entry and four alternating crop-row passes.
-    for (const z of [-2, 5, 12]) addRouteArrow(6.4, z, "up");
-    for (const z of [8, 0, -8]) addRouteArrow(4.8, z, "down");
-    for (const z of [-8, 0, 8]) addRouteArrow(1.6, z, "up");
-    for (const z of [8, 0, -8]) addRouteArrow(-1.6, z, "down");
-    for (const z of [-8, 0, 8]) addRouteArrow(-4.8, z, "up");
-    addRouteArrow(5.6, 16.0, "left");
-    addRouteArrow(3.2, -12.0, "left");
-    addRouteArrow(0, 12.0, "left");
-    addRouteArrow(-3.2, -12.0, "left");
-    // Blue arrows follow the short outer return lane back to right-side parking.
-    for (const x of [-1, 5, 9]) addRouteArrow(x, 16.0, "right", returnArrowMaterial);
-    for (const z of [10, 3, -4]) addRouteArrow(10.8, z, "down", returnArrowMaterial);
-    addRouteArrow(9.8, -7.0, "left", returnArrowMaterial);
+    addRouteArrow(6.4, -2, "up");
+    addRouteArrow(6.4, 7, "up");
+    addRouteArrow(6.4, 14, "up");
+    addRouteArrow(4.7, 16, "left");
+    addRouteArrow(2.5, 16, "left");
+    addRouteArrow(0, 14, "down");
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
@@ -722,7 +693,7 @@ export default function Home() {
       <section className="design-panels">
         <div className="design-heading"><p>ENGINEERING DESIGN</p><h2>System architecture & operating sequence</h2></div>
         <div className="diagram-grid">
-          <article className="diagram-card"><span className="diagram-tag">01 · ROVER ELECTRICAL</span><h3>Mobile rover wiring</h3><div className="flow-stack"><b>Battery pack</b><i>↓ DC power</i><b>Buck converter · regulated 5V / 3.3V</b><i>↓</i><b>Rover ESP32</b><div className="branch-lines"><span>L298N → 4 DC geared motors</span><span>ESP32-CAM → plant detection</span><span>Capacitive probe L + R</span><span>NEO-6M GPS → UART</span></div></div><small>Power wiring is separate from sensor signal and wireless data links.</small></article>
+          <article className="diagram-card"><span className="diagram-tag">01 · ROVER ELECTRICAL</span><h3>Mobile rover wiring</h3><div className="flow-stack"><b>Battery pack</b><i>↓ DC power</i><b>Buck converter · regulated 5V / 3.3V</b><i>↓</i><b>Rover ESP32</b><div className="branch-lines"><span>L298N → 4 DC geared motors · wheel encoders</span><span>ESP32-CAM → plant detection</span><span>Capacitive probe L + R</span><span>NEO-6M GPS → UART</span></div></div><small>Power wiring is separate from sensor signal and wireless data links.</small></article>
           <article className="diagram-card"><span className="diagram-tag">02 · TANK CONTROLLER</span><h3>Central controller wiring</h3><div className="flow-stack"><b>Central ESP32</b><i>↓ GPIO control signals</i><div className="branch-lines"><span>Driver CH1 → Solenoid valve 1</span><span>Driver CH2 → Solenoid valve 2</span><span>Driver CH3 → Solenoid valve 3</span><span>Driver CH4 → Solenoid valve 4</span><span>Pump driver → DC / AC pump*</span></div></div><small>*Use a correctly rated isolated driver, flyback protection for DC coils and mains protection where applicable.</small></article>
           <article className="diagram-card"><span className="diagram-tag">03 · WATER NETWORK</span><h3>Opposite-end irrigation</h3><div className="water-flow"><b>Tank</b><i>→</i><b>Pump</b><i>→</i><b>Main header at far end</b><i>↓</i><div className="water-rows"><span>Valve 1 → Row 1</span><span>Valve 2 → Row 2</span><span>Valve 3 → Row 3</span><span>Valve 4 → Row 4</span></div><i>Water advances far end → starting end</i></div><small>Blue line represents water pipe; wireless telemetry is shown separately in the 3D scene.</small></article>
           <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Drive into central lane between crop rows 2 and 3</li><li>Detect first plant on left and right with camera</li><li>Stop; align exactly two probes at both root zones</li><li>Insert probes 5 cm and continuously read moisture</li><li>Send left/right readings and GPS to tank ESP32</li><li>Open only required zone valve; run pump</li><li>Stop on target moisture, no-flow, fault or timeout</li><li>Close valves; pump OFF; rover remains in place</li></ol></article>
