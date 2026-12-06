@@ -312,14 +312,14 @@ export default function Home() {
     // Each aisle services the two neighboring crop rows with the paired probes.
     const routeOutbound = [
       new THREE.Vector3(8.9, 0.18, -7.0),
-      new THREE.Vector3(6.4, 0.18, -12.0),
-      new THREE.Vector3(6.4, 0.18, 12.0),
-      new THREE.Vector3(3.2, 0.18, 12.0),
-      new THREE.Vector3(3.2, 0.18, -12.0),
-      new THREE.Vector3(0, 0.18, -12.0),
-      new THREE.Vector3(0, 0.18, 12.0),
-      new THREE.Vector3(-3.2, 0.18, 12.0),
-      new THREE.Vector3(-3.2, 0.18, -12.0),
+      new THREE.Vector3(6.4, 0.18, -7.0),
+      new THREE.Vector3(6.4, 0.18, -12.8),
+      new THREE.Vector3(3.2, 0.18, -12.8),
+      new THREE.Vector3(3.2, 0.18, 12.8),
+      new THREE.Vector3(0, 0.18, 12.8),
+      new THREE.Vector3(0, 0.18, -12.8),
+      new THREE.Vector3(-3.2, 0.18, -12.8),
+      new THREE.Vector3(-3.2, 0.18, 12.8),
     ];
     const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
@@ -391,12 +391,13 @@ export default function Home() {
     // Two short retractable soil-probe assemblies, one on each side.
     const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
     const soilProbes: THREE.Mesh[] = [];
-    for (const x of [-1.58, 1.58]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.07), chassisMaterial);
-      arm.position.set(x * 0.5, 0.5, -0.12);
+    for (const x of [-1.48, 1.48]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.07, 0.07), chassisMaterial);
+      arm.position.set(x * 0.5, 0.5, -0.48);
       rover.add(arm);
       const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.42, 12), probeMaterial);
-      probe.position.set(x, 0.24, -0.12);
+      // Probe tips reach soil beside the stems, not through the plants.
+      probe.position.set(x, 0.24, -0.85);
       probe.castShadow = true;
       rover.add(probe);
       soilProbes.push(probe);
@@ -512,15 +513,16 @@ export default function Home() {
     // Check only the first and last plant positions in each row pair, then return
     // to the starting end of the field to wait for irrigation water to arrive.
     const entryRoute: THREE.Vector3[] = [
-      new THREE.Vector3(6.4, 0.02, -12.0),
-      new THREE.Vector3(6.4, 0.02, 12.0),
-      new THREE.Vector3(3.2, 0.02, 12.0),
-      new THREE.Vector3(3.2, 0.02, -12.0),
-      new THREE.Vector3(0, 0.02, -12.0),
-      new THREE.Vector3(0, 0.02, 12.0),
-      new THREE.Vector3(-3.2, 0.02, 12.0),
-      new THREE.Vector3(-3.2, 0.02, -12.0)
+      new THREE.Vector3(6.4, 0.02, -7.0),   // outer transit lane; do not inspect here
+      new THREE.Vector3(6.4, 0.02, -12.8),  // clear approach outside the first plants
+      new THREE.Vector3(3.2, 0.02, -12.8),  // first row-pair endpoint
+      new THREE.Vector3(3.2, 0.02, 12.8),   // opposite endpoint of that row pair
+      new THREE.Vector3(0, 0.02, 12.8),     // next pair, same field end
+      new THREE.Vector3(0, 0.02, -12.8),    // next pair, opposite field end
+      new THREE.Vector3(-3.2, 0.02, -12.8), // final pair, same field end
+      new THREE.Vector3(-3.2, 0.02, 12.8)  // final pair, opposite field end
     ];
+    const inspectionCheckpoint = [false, false, true, true, true, true, true, true];
     const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
     let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
@@ -534,14 +536,29 @@ export default function Home() {
     const roverSpeed = 1.35;
     const valveOn = [false, false, false, false];
     const waterMaterial = new THREE.MeshStandardMaterial({ color: "#62d8ff", emissive: "#138fc4", emissiveIntensity: 1.35, transparent: true, opacity: 0.95 });
-    const flowParticles: THREE.Mesh[] = [];
-    branchXs.forEach((x) => {
-      for (let i = 0; i < 9; i++) {
-        const particle = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), waterMaterial);
-        particle.position.set(x + 0.55, 0.42, -12 + i * 3);
+    // Animate water from the tank through the pump and shared header,
+    // then through only the selected valve and its own row lateral.
+    const flowPaths = branchXs.map((x) => new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-7.37, 0.62, 6.2),
+      new THREE.Vector3(-7.15, 0.62, 6.2),
+      new THREE.Vector3(-7.15, 0.62, 7.95),
+      new THREE.Vector3(-7.85, 0.62, 8.5),
+      new THREE.Vector3(-6.52, 0.72, 8.5),
+      new THREE.Vector3(-6.2, 0.72, 8.5),
+      new THREE.Vector3(-6.2, 0.72, -15.0),
+      new THREE.Vector3(x, 0.72, -15.0),
+      new THREE.Vector3(x, 0.72, -12.5),
+      new THREE.Vector3(x + 0.55, 0.34, -12.0),
+      new THREE.Vector3(x + 0.55, 0.34, 12.0)
+    ], false, "centripetal"));
+    const flowParticles: { mesh: THREE.Mesh; row: number; offset: number }[] = [];
+    flowPaths.forEach((path, row) => {
+      for (let i = 0; i < 14; i++) {
+        const particle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), waterMaterial);
+        particle.position.copy(path.getPointAt(i / 14));
         particle.visible = false;
         scene.add(particle);
-        flowParticles.push(particle);
+        flowParticles.push({ mesh: particle, row, offset: i / 14 });
       }
     });
     const pumpLampMaterial = new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 });
@@ -558,7 +575,7 @@ export default function Home() {
       if (systemRunningRef.current) phaseTime += delta;
       if (!systemRunningRef.current) {
         pumpRunning = false; valveOn.fill(false);
-        flowParticles.forEach((particle) => { particle.visible = false; });
+        flowParticles.forEach(({ mesh }) => { mesh.visible = false; });
         updateMissionStatus("SYSTEM PAUSED · Pump OFF · all valves CLOSED · rover held stationary");
       }
 
@@ -573,8 +590,16 @@ export default function Home() {
         }
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
-          missionPhase = "lowering"; phaseTime = 0;
-          updateMissionStatus("PLANT CHECKPOINT · Rover stopped clear of the plants · lowering both 5 cm moisture probes");
+          if (inspectionCheckpoint[waypoint]) {
+            // Face inward at the field edge; probe tips reach the soil beside plants.
+            rover.rotation.y = target.z < 0 ? Math.PI : 0;
+            missionPhase = "lowering";
+            phaseTime = 0;
+            updateMissionStatus("PLANT CHECKPOINT · Rover stopped in the aisle with safe plant clearance · lowering both 5 cm probes");
+          } else {
+            waypoint += 1;
+            phaseTime = 0;
+          }
         }
       } else if (missionPhase === "lowering" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.35, 1);
@@ -622,15 +647,15 @@ export default function Home() {
         }
       } else if (missionPhase === "watering" && systemRunningRef.current) {
         wateringElapsed += delta;
-        flowParticles.forEach((particle, i) => {
-          const row = Math.floor(i / 9), offset = i % 9;
-          particle.visible = pumpRunning && valveOn[row];
-          particle.position.z = -12 + ((offset * 3 + wateringElapsed * 3.2) % 24);
-          particle.scale.setScalar(0.8 + 0.25 * Math.sin(wateringElapsed * 7 + offset));
+        flowParticles.forEach(({ mesh, row, offset }) => {
+          mesh.visible = pumpRunning && valveOn[row];
+          const progress = (offset + wateringElapsed * 0.18) % 1;
+          mesh.position.copy(flowPaths[row].getPointAt(progress));
+          mesh.scale.setScalar(0.85 + 0.22 * Math.sin(wateringElapsed * 7 + offset * 18));
         });
         if (wateringElapsed >= 5) {
           valveOn.fill(false); pumpRunning = false;
-          flowParticles.forEach((particle) => { particle.visible = false; });
+          flowParticles.forEach(({ mesh }) => { mesh.visible = false; });
           missionPhase = "retracting";
           phaseTime = 0;
           updateMissionStatus("ZONE IRRIGATION COMPLETE · Valve closed · retracting probes before the next checkpoint");
