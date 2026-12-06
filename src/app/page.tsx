@@ -266,13 +266,16 @@ export default function Home() {
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
-    // Rover route: central aisle between the two middle crop rows.
+    // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
-      new THREE.Vector3(-7.35, 0.18, 6.2), // parking bay
-      new THREE.Vector3(-7.35, 0.18, 14.0), // clear the shelter
-      new THREE.Vector3(0, 0.18, 14.0),     // travel around the field edge
-      new THREE.Vector3(0, 0.18, 12.5),     // enter the crop-row aisle
-      new THREE.Vector3(0, 0.18, -12.5)     // field end
+      new THREE.Vector3(-7.35, 0.18, 6.2),
+      new THREE.Vector3(-7.35, 0.18, 14.0),
+      new THREE.Vector3(-3.2, 0.18, 14.0),
+      new THREE.Vector3(-3.2, 0.18, -12.5),
+      new THREE.Vector3(0, 0.18, -12.5),
+      new THREE.Vector3(0, 0.18, 12.5),
+      new THREE.Vector3(3.2, 0.18, 12.5),
+      new THREE.Vector3(3.2, 0.18, -12.5)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -282,15 +285,22 @@ export default function Home() {
     routeLine.computeLineDistances();
     scene.add(routeLine);
 
-    // Direction arrows along the planned rover path.
+    // Arrows show alternating directions through the three aisles.
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
-    for (const z of [9.5, 5.5, 1.5, -2.5, -6.5, -10.5]) {
+    const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right") => {
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
-      arrow.rotation.x = Math.PI / 2;
-      arrow.position.set(0, 0.22, z);
+      if (direction === "down") arrow.rotation.x = Math.PI / 2;
+      if (direction === "up") arrow.rotation.x = -Math.PI / 2;
+      if (direction === "right") arrow.rotation.z = -Math.PI / 2;
+      arrow.position.set(x, 0.22, z);
       arrow.castShadow = true;
       scene.add(arrow);
-    }
+    };
+    for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(-3.2, z, "down");
+    for (const z of [-9.5, -4.5, 0.5, 5.5, 10.5]) addRouteArrow(0, z, "up");
+    for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(3.2, z, "down");
+    addRouteArrow(-1.6, -12.5, "right");
+    addRouteArrow(1.6, 12.5, "right");
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
@@ -449,19 +459,19 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    // Waypoint path starts inside the charging bay, follows the field perimeter,
-    // enters the central aisle, reaches the far end, then retraces the same path.
-    const trip = [
+    // Follow the sketched serpentine path to the far-end finish, then retrace
+    // the same route back to the parking bay before repeating.
+    const outboundTrip = [
       new THREE.Vector3(-7.35, 0.02, 6.2),
       new THREE.Vector3(-7.35, 0.02, 14.0),
-      new THREE.Vector3(0, 0.02, 14.0),
-      new THREE.Vector3(0, 0.02, 12.5),
+      new THREE.Vector3(-3.2, 0.02, 14.0),
+      new THREE.Vector3(-3.2, 0.02, -12.5),
       new THREE.Vector3(0, 0.02, -12.5),
-      new THREE.Vector3(0, 0.02, 8.0),
-      new THREE.Vector3(0, 0.02, 9.5),
-      new THREE.Vector3(-7.35, 0.02, 9.5),
-      new THREE.Vector3(-7.35, 0.02, 6.2)
+      new THREE.Vector3(0, 0.02, 12.5),
+      new THREE.Vector3(3.2, 0.02, 12.5),
+      new THREE.Vector3(3.2, 0.02, -12.5)
     ];
+    const trip = [...outboundTrip, ...outboundTrip.slice(0, -1).reverse()];
     let waypoint = 1;
     let roverPause = 2.0;
     const roverSpeed = 1.35;
@@ -492,9 +502,9 @@ export default function Home() {
           waypoint += 1;
           if (waypoint >= trip.length) {
             waypoint = 1;
-            roverPause = 2.0; // pause in the parking bay before the next cycle
-          } else if (waypoint === 5) {
-            roverPause = 2.0; // pause at the far field end
+            roverPause = 2.0; // pause in the parking bay before repeating
+          } else if (waypoint === outboundTrip.length) {
+            roverPause = 2.0; // pause at the final field end
           }
         }
       }
