@@ -6,9 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export default function Home() {
   const host = useRef<HTMLDivElement>(null);
-  const [cameraUrl, setCameraUrl] = useState("");
-  const [activeCameraUrl, setActiveCameraUrl] = useState("");
-  const [cameraStatus, setCameraStatus] = useState("Camera not connected");
+  const cameraPreviewHost = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const mount = host.current;
@@ -31,6 +29,15 @@ export default function Home() {
     renderer.shadowMap.autoUpdate = true;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
+    const previewMount = cameraPreviewHost.current;
+    const previewRenderer = previewMount ? new THREE.WebGLRenderer({ antialias: true, alpha: false }) : null;
+    const roverCamera = new THREE.PerspectiveCamera(72, 16 / 9, 0.08, 90);
+    if (previewRenderer && previewMount) {
+      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      previewRenderer.setSize(previewMount.clientWidth, previewMount.clientHeight);
+      previewMount.appendChild(previewRenderer.domElement);
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(1.5, 0.65, 0);
@@ -401,6 +408,10 @@ export default function Home() {
 
     // Rover starts in the parking bay on the right side, opposite the tank and pump.
     rover.position.set(8.9, 0.02, -7.0);
+    // Virtual camera is mounted at the same location as the rover camera lens.
+    roverCamera.position.set(0, 1.55, -0.19);
+    roverCamera.lookAt(0, 1.48, -18);
+    rover.add(roverCamera);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -489,6 +500,13 @@ export default function Home() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      if (previewRenderer && previewMount) {
+        const previewWidth = previewMount.clientWidth;
+        const previewHeight = previewMount.clientHeight;
+        roverCamera.aspect = previewWidth / Math.max(previewHeight, 1);
+        roverCamera.updateProjectionMatrix();
+        previewRenderer.setSize(previewWidth, previewHeight);
+      }
     };
     const observer = new ResizeObserver(resize);
     observer.observe(mount);
@@ -560,6 +578,7 @@ export default function Home() {
 
       controls.update();
       renderer.render(scene, camera);
+      if (previewRenderer) previewRenderer.render(scene, roverCamera);
     };
     animate();
 
@@ -576,6 +595,10 @@ export default function Home() {
       });
       renderer.dispose();
       renderer.domElement.remove();
+      if (previewRenderer) {
+        previewRenderer.dispose();
+        previewRenderer.domElement.remove();
+      }
     };
   }, []);
 
@@ -596,56 +619,17 @@ export default function Home() {
       <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
-            <p className="camera-eyebrow">ROVER CAMERA</p>
-            <h2>Live preview</h2>
-            <span className="camera-subtitle">Connect the rover's MJPEG camera stream to view its real-time feed.</span>
+            <p className="camera-eyebrow">ROVER CAMERA · 3D SIMULATION</p>
+            <h2>Live rover viewpoint</h2>
+            <span className="camera-subtitle">Live view from the camera mounted on the moving 3D rover.</span>
           </div>
-          <span className={activeCameraUrl && cameraStatus === "Live" ? "camera-status camera-live" : "camera-status"}>
-            <i /> {cameraStatus}
-          </span>
+          <span className="camera-status camera-live"><i /> Simulation live</span>
         </div>
-        <div className="camera-screen">
-          {activeCameraUrl ? (
-            <img
-              key={activeCameraUrl}
-              src={activeCameraUrl}
-              alt="Live feed from the rover camera"
-              onLoad={() => setCameraStatus("Live")}
-              onError={() => setCameraStatus("Stream unavailable")}
-            />
-          ) : (
-            <div className="camera-placeholder">
-              <span className="camera-lens">●</span>
-              <strong>Rover camera is waiting for a connection</strong>
-              <small>Enter the camera stream URL below, for example an ESP32-CAM /stream address.</small>
-            </div>
-          )}
+        <div className="camera-screen camera-simulation-screen">
+          <div ref={cameraPreviewHost} className="camera-preview-host" />
+          <span className="camera-feed-label">ROVER POV</span>
         </div>
-        <form className="camera-connect" onSubmit={(event) => {
-          event.preventDefault();
-          const url = cameraUrl.trim();
-          if (!url) {
-            setActiveCameraUrl("");
-            setCameraStatus("Camera not connected");
-            return;
-          }
-          setCameraStatus("Connecting…");
-          setActiveCameraUrl(url);
-        }}>
-          <input
-            type="url"
-            value={cameraUrl}
-            onChange={(event) => setCameraUrl(event.target.value)}
-            placeholder="http://192.168.4.1/stream"
-            aria-label="Rover camera stream URL"
-          />
-          <button type="submit">Connect camera</button>
-          <button type="button" className="camera-disconnect" onClick={() => {
-            setActiveCameraUrl("");
-            setCameraStatus("Camera not connected");
-          }}>Disconnect</button>
-        </form>
-        <p className="camera-note">Requires a browser-compatible MJPEG/HTTP stream URL; RTSP cameras need a WebRTC or HLS gateway. An HTTPS website may block an insecure HTTP camera feed.</p>
+        <p className="camera-note">This is a live-rendered 3D simulation from the rover's mounted camera; it does not require a physical camera stream.</p>
       </section>
       <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>3D FIELD MODEL</span><span>·</span><span>ROVER CAMERA</span></footer>
     </main>
