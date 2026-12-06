@@ -300,22 +300,29 @@ export default function Home() {
     returnRouteLine.computeLineDistances();
     scene.add(returnRouteLine);
 
-    // Arrows show alternating directions through the three aisles.
+    // Direction markers for the complete perimeter + serpentine route.
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
-    const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right") => {
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
+    const returnArrowMaterial = new THREE.MeshStandardMaterial({ color: "#35a7d8", roughness: 0.65 });
+    const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right" | "left", material = arrowMaterial) => {
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), material);
       if (direction === "down") arrow.rotation.x = Math.PI / 2;
       if (direction === "up") arrow.rotation.x = -Math.PI / 2;
       if (direction === "right") arrow.rotation.z = -Math.PI / 2;
+      if (direction === "left") arrow.rotation.z = Math.PI / 2;
       arrow.position.set(x, 0.22, z);
       arrow.castShadow = true;
       scene.add(arrow);
     };
+    // Crop-aisle zigzag: down, up, down.
     for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(-3.2, z, "down");
     for (const z of [-9.5, -4.5, 0.5, 5.5, 10.5]) addRouteArrow(0, z, "up");
     for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(3.2, z, "down");
     addRouteArrow(-1.6, -12.5, "right");
     addRouteArrow(1.6, 12.5, "right");
+    // Blue arrows make the separate outer return lane obvious in the 3D view.
+    for (const z of [-9.5, -2.5, 4.5, 11.5]) addRouteArrow(8.35, z, "up", returnArrowMaterial);
+    for (const x of [5.8, 0.5, -5.0]) addRouteArrow(x, 18.0, "left", returnArrowMaterial);
+    for (const z of [11.5, 4.5]) addRouteArrow(-8.15, z, "down", returnArrowMaterial);
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
