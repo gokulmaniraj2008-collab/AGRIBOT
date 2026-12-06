@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export default function Home() {
   const host = useRef<HTMLDivElement>(null);
+  const [cameraUrl, setCameraUrl] = useState("");
+  const [activeCameraUrl, setActiveCameraUrl] = useState("");
+  const [cameraStatus, setCameraStatus] = useState("Camera not connected");
 
   useEffect(() => {
     const mount = host.current;
@@ -580,7 +583,61 @@ export default function Home() {
         <div ref={host} className="three-host" />
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
-      <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>3D FIELD MODEL</span></footer>
+      <section className="rover-camera" aria-label="Rover camera live preview">
+        <div className="camera-heading">
+          <div>
+            <p className="camera-eyebrow">ROVER CAMERA</p>
+            <h2>Live preview</h2>
+            <span className="camera-subtitle">Connect the rover's MJPEG camera stream to view its real-time feed.</span>
+          </div>
+          <span className={activeCameraUrl && cameraStatus === "Live" ? "camera-status camera-live" : "camera-status"}>
+            <i /> {cameraStatus}
+          </span>
+        </div>
+        <div className="camera-screen">
+          {activeCameraUrl ? (
+            <img
+              key={activeCameraUrl}
+              src={activeCameraUrl}
+              alt="Live feed from the rover camera"
+              onLoad={() => setCameraStatus("Live")}
+              onError={() => setCameraStatus("Stream unavailable")}
+            />
+          ) : (
+            <div className="camera-placeholder">
+              <span className="camera-lens">●</span>
+              <strong>Rover camera is waiting for a connection</strong>
+              <small>Enter the camera stream URL below, for example an ESP32-CAM /stream address.</small>
+            </div>
+          )}
+        </div>
+        <form className="camera-connect" onSubmit={(event) => {
+          event.preventDefault();
+          const url = cameraUrl.trim();
+          if (!url) {
+            setActiveCameraUrl("");
+            setCameraStatus("Camera not connected");
+            return;
+          }
+          setCameraStatus("Connecting…");
+          setActiveCameraUrl(url);
+        }}>
+          <input
+            type="url"
+            value={cameraUrl}
+            onChange={(event) => setCameraUrl(event.target.value)}
+            placeholder="http://192.168.4.1/stream"
+            aria-label="Rover camera stream URL"
+          />
+          <button type="submit">Connect camera</button>
+          <button type="button" className="camera-disconnect" onClick={() => {
+            setActiveCameraUrl("");
+            setCameraStatus("Camera not connected");
+          }}>Disconnect</button>
+        </form>
+        <p className="camera-note">Requires a browser-compatible MJPEG/HTTP stream URL; RTSP cameras need a WebRTC or HLS gateway. An HTTPS website may block an insecure HTTP camera feed.</p>
+      </section>
+      <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>3D FIELD MODEL</span><span>·</span><span>ROVER CAMERA</span></footer>
     </main>
   );
 }
