@@ -12,6 +12,8 @@ export default function Home() {
   const [systemRunning, setSystemRunning] = useState(true);
   const [manualPump, setManualPump] = useState(false);
   const [manualValves, setManualValves] = useState([false, false, false, false]);
+  const systemRunningRef = useRef(systemRunning);
+  systemRunningRef.current = systemRunning;
 
   useEffect(() => {
     const mount = host.current;
@@ -582,9 +584,15 @@ export default function Home() {
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
-      phaseTime += delta;
+      if (systemRunningRef.current) phaseTime += delta;
+      if (!systemRunningRef.current) {
+        pumpRunning = false;
+        valveOn.fill(false);
+        waterPulse.visible = false;
+        updateMissionStatus("EMERGENCY STOP / PAUSED · Pump OFF · all valves CLOSED · rover held stationary");
+      }
 
-      if (missionPhase === "moving" && systemRunning) {
+      if (missionPhase === "moving" && systemRunningRef.current) {
         const target = entryRoute[waypoint];
         const dx = target.x - rover.position.x;
         const dz = target.z - rover.position.z;
@@ -608,7 +616,7 @@ export default function Home() {
             updateMissionStatus("FIRST PLANTS FOUND · Rover stopped in central lane · lowering both probes 5 cm");
           }
         }
-      } else if (missionPhase === "lowering" && systemRunning) {
+      } else if (missionPhase === "lowering" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.9, 1);
         soilProbes.forEach((probe) => { probe.position.y = 0.24 - 0.05 * t; });
         if (t >= 1) {
@@ -616,7 +624,7 @@ export default function Home() {
           wirelessSignal.visible = true;
           updateMissionStatus("DUAL-SIDE MONITORING · Left and right probes inserted · sending readings to central ESP32");
         }
-      } else if (missionPhase === "monitoring" && systemRunning) {
+      } else if (missionPhase === "monitoring" && systemRunningRef.current) {
         // Deterministic demonstration values; real hardware replaces these simulated readings.
         leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18));
         rightMoisture = 43 + Math.round(2 * Math.sin(clock.elapsedTime * 0.14));
@@ -627,7 +635,7 @@ export default function Home() {
           valveOn[1] = rightMoisture < 35;
           updateMissionStatus("CONTROLLER DECISION · Left zone dry · Valve 1 OPEN · Right side within target · rover remains stationary");
         }
-      } else if (missionPhase === "watering" && systemRunning) {
+      } else if (missionPhase === "watering" && systemRunningRef.current) {
         wateringElapsed += delta;
         // Simulated water moves from the far header toward the start-side outlets.
         waterPulse.visible = pumpRunning;
@@ -710,6 +718,16 @@ export default function Home() {
         <div className="valve-panel"><div className="panel-heading"><h3>Four irrigation zones</h3><span>Solenoid valve status</span></div><div className="valve-grid">{[1,2,3,4].map((n) => <div className="valve-row" key={n}><span className="valve-dot" style={{background:manualValves[n-1] ? "#29a85e" : "#aab5aa"}} /><div><b>Valve {n}</b><small>Crop row {n}</small></div><strong>{manualValves[n-1] ? "OPEN" : "CLOSED"}</strong><button disabled={mode !== "MANUAL"} onClick={() => setManualValves(old => old.map((v,i) => i === n-1 ? !v : v))}>{manualValves[n-1] ? "Close" : "Open"}</button></div>)}</div></div>
         <div className="architecture-grid"><article><h3>Rover controller · ESP32</h3><p>ESP32-CAM plant detection · L298N four-wheel drive · left/right capacitive probes · NEO-6M GPS · wireless telemetry</p></article><article><h3>Tank controller · ESP32</h3><p>Wireless data receiver · four valve driver channels · pump driver · flow feedback · maximum irrigation timeout · sensor fault interlock</p></article></div>
         <div className="safety-note"><b>Safety interlocks:</b> pump must stop on no-flow, sensor fault, maximum run-time or emergency stop; valves fail closed. The web prototype displays simulated readings and does not operate real hardware.</div>
+      </section>\n
+      <section className="design-panels">
+        <div className="design-heading"><p>ENGINEERING DESIGN</p><h2>System architecture & operating sequence</h2></div>
+        <div className="diagram-grid">
+          <article className="diagram-card"><span className="diagram-tag">01 · ROVER ELECTRICAL</span><h3>Mobile rover wiring</h3><div className="flow-stack"><b>Battery pack</b><i>↓ DC power</i><b>Buck converter · regulated 5V / 3.3V</b><i>↓</i><b>Rover ESP32</b><div className="branch-lines"><span>L298N → 4 DC geared motors</span><span>ESP32-CAM → plant detection</span><span>Capacitive probe L + R</span><span>NEO-6M GPS → UART</span></div></div><small>Power wiring is separate from sensor signal and wireless data links.</small></article>
+          <article className="diagram-card"><span className="diagram-tag">02 · TANK CONTROLLER</span><h3>Central controller wiring</h3><div className="flow-stack"><b>Central ESP32</b><i>↓ GPIO control signals</i><div className="branch-lines"><span>Driver CH1 → Solenoid valve 1</span><span>Driver CH2 → Solenoid valve 2</span><span>Driver CH3 → Solenoid valve 3</span><span>Driver CH4 → Solenoid valve 4</span><span>Pump driver → DC / AC pump*</span></div></div><small>*Use a correctly rated isolated driver, flyback protection for DC coils and mains protection where applicable.</small></article>
+          <article className="diagram-card"><span className="diagram-tag">03 · WATER NETWORK</span><h3>Opposite-end irrigation</h3><div className="water-flow"><b>Tank</b><i>→</i><b>Pump</b><i>→</i><b>Main header at far end</b><i>↓</i><div className="water-rows"><span>Valve 1 → Row 1</span><span>Valve 2 → Row 2</span><span>Valve 3 → Row 3</span><span>Valve 4 → Row 4</span></div><i>Water advances far end → starting end</i></div><small>Blue line represents water pipe; wireless telemetry is shown separately in the 3D scene.</small></article>
+          <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Drive into central lane between crop rows 2 and 3</li><li>Detect first plant on left and right with camera</li><li>Stop; align exactly two probes at both root zones</li><li>Insert probes 5 cm and continuously read moisture</li><li>Send left/right readings and GPS to tank ESP32</li><li>Open only required zone valve; run pump</li><li>Stop on target moisture, no-flow, fault or timeout</li><li>Close valves; pump OFF; rover remains in place</li></ol></article>
+        </div>
+        <div className="app-preview"><div className="phone-frame"><div className="phone-top"><span>AGRIBOT AI</span><span>●●●</span></div><div className="phone-status"><b>FIELD STATUS</b><strong>Monitoring first plant pair</strong><small>Rover · stationary · Auto mode</small></div><div className="phone-readings"><div><small>LEFT MOISTURE</small><b>28%</b><em>Dry</em></div><div><small>RIGHT MOISTURE</small><b>43%</b><em>Normal</em></div></div><div className="phone-valves"><b>IRRIGATION ZONES</b><span>V1 · Open</span><span>V2 · Closed</span><span>V3 · Closed</span><span>V4 · Closed</span></div><div className="phone-actions"><button>START</button><button>STOP</button></div><small className="phone-foot">GPS pending · ESP-NOW link simulated</small></div><div className="app-description"><span className="diagram-tag">05 · FARMER MOBILE APP</span><h3>Phone-first monitoring interface</h3><p>Live rover state, dual soil readings, four valve states, pump state, GPS location, camera preview, Auto / Manual modes, emergency stop, notifications and historical sensor charts.</p><p className="app-caveat">The screen is a UI prototype. Real GPS, camera streaming, notifications and hardware commands require the ESP32 firmware and a live communication backend.</p></div></div>
       </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
