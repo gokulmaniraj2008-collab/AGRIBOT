@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AGRIBOT — Coming Soon",
-  description: "The future of smart agriculture is growing. AGRIBOT is coming soon.",
+  title: "AGRIBOT — 3D Field",
+  description: "Interactive 3D model of a four-row agricultural field.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
