@@ -525,7 +525,7 @@ export default function Home() {
     const inspectionCheckpoint = [false, true, true, true, true, true, true, true, true];
     const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
-    let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
+    let missionPhase: "moving" | "lowering" | "monitoring" | "signaling" | "retracting" | "watering" | "returning" | "complete" = "moving";
     let phaseTime = 0;
     // At every checkpoint, both probes can detect dry soil so both
     // neighboring row zones are irrigated together when both sides need water.
@@ -569,6 +569,12 @@ export default function Home() {
     const signalMaterial = new THREE.LineDashedMaterial({ color: "#37c8ee", dashSize: 0.28, gapSize: 0.16, transparent: true, opacity: 0.9 });
     const wirelessSignal = new THREE.Line(new THREE.BufferGeometry().setFromPoints([rover.position.clone(), new THREE.Vector3(-9.45, 1.0, 8.1)]), signalMaterial);
     wirelessSignal.computeLineDistances(); wirelessSignal.visible = false; scene.add(wirelessSignal);
+    const signalPulseMaterial = new THREE.MeshStandardMaterial({ color: "#7beaff", emissive: "#27cfff", emissiveIntensity: 3.2 });
+    const signalPulses = Array.from({ length: 4 }, () => {
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), signalPulseMaterial);
+      pulse.visible = false; scene.add(pulse); return pulse;
+    });
+    const controllerLedMaterial = controllerLed.material as THREE.MeshStandardMaterial;
     const updateMissionStatus = (message: string) => { if (missionStatus.current) missionStatus.current.textContent = message; };
     updateMissionStatus("ENDPOINT CHECK · Rover checks only the first and last plant in every row");
     const animate = () => {
@@ -624,13 +630,41 @@ export default function Home() {
           pumpRunning = valveOn.some(Boolean);
           phaseTime = 0;
           if (pumpRunning) {
-            missionPhase = "watering";
-            wateringElapsed = 0;
-            updateMissionStatus("DRY SOIL DETECTED · Rover holding position · watering only the required adjacent row zone(s)");
+            missionPhase = "signaling";
+            roverStopped = true;
+            wirelessSignal.visible = true;
+            signalPulses.forEach((pulse) => { pulse.visible = true; });
+            phaseTime = 0;
+            updateMissionStatus("DRY SOIL DETECTED · Rover sending wireless START signal to the tank-side pump controller");
           } else {
             missionPhase = "retracting";
             updateMissionStatus("MOISTURE OK · No water needed here · retracting probes");
           }
+        }
+      } else if (missionPhase === "signaling" && systemRunningRef.current) {
+        const signalProgress = Math.min(phaseTime / 1.35, 1);
+        const signalStart = rover.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+        const signalEnd = new THREE.Vector3(-9.45, 1.0, 8.1);
+        wirelessSignal.geometry.setFromPoints([signalStart, signalEnd]);
+        wirelessSignal.computeLineDistances();
+        signalPulses.forEach((pulse, index) => {
+          const travel = (signalProgress * 1.25 - index * 0.18 + 1.0) % 1;
+          pulse.position.copy(signalStart).lerp(signalEnd, travel);
+          pulse.scale.setScalar(0.75 + 0.45 * Math.sin(clock.elapsedTime * 12 + index));
+        });
+        controllerLedMaterial.color.set(signalProgress > 0.82 ? "#7bffb1" : "#35c878");
+        controllerLedMaterial.emissive.set("#25e987");
+        controllerLedMaterial.emissiveIntensity = 0.8 + 2.8 * Math.abs(Math.sin(clock.elapsedTime * 15));
+        if (signalProgress >= 1) {
+          wirelessSignal.visible = false;
+          signalPulses.forEach((pulse) => { pulse.visible = false; });
+          controllerLedMaterial.color.set("#35c878");
+          controllerLedMaterial.emissiveIntensity = 0.8;
+          pumpRunning = true;
+          wateringElapsed = 0;
+          phaseTime = 0;
+          missionPhase = "watering";
+          updateMissionStatus("PUMP START SIGNAL RECEIVED · Tank-side motor ON · water flowing through the selected row zone(s)");
         }
       } else if (missionPhase === "retracting" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.3, 1);
