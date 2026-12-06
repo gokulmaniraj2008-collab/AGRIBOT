@@ -363,8 +363,8 @@ export default function Home() {
       rover.add(probe);
     }
 
-    // Rover waits at the start of the central aisle; its nose faces the route.
-    rover.position.set(-7.35, 0.02, 6.2);
+    // Rover starts in its parking bay on the same right-hand service side as the tank.
+    rover.position.set(8.15, 0.02, 6.2);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -435,7 +435,7 @@ export default function Home() {
     );
     exitLane.position.set(2.95, 0.22, 0.9);
     parkingBay.add(exitLane);
-    parkingBay.position.set(-7.35, 0, 6.2);
+    parkingBay.position.set(8.15, 0, 6.2);
     scene.add(parkingBay);
 
     // Natural field edge.
@@ -462,8 +462,8 @@ export default function Home() {
     // Follow the sketched serpentine path to the far-end finish, then retrace
     // the same route back to the parking bay before repeating.
     const outboundTrip = [
-      new THREE.Vector3(-7.35, 0.02, 6.2),
-      new THREE.Vector3(-7.35, 0.02, 14.0),
+      new THREE.Vector3(8.15, 0.02, 6.2),
+      new THREE.Vector3(8.15, 0.02, 14.0),
       new THREE.Vector3(-3.2, 0.02, 14.0),
       new THREE.Vector3(-3.2, 0.02, -12.5),
       new THREE.Vector3(0, 0.02, -12.5),
