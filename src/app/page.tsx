@@ -312,7 +312,7 @@ export default function Home() {
     // Each aisle services the two neighboring crop rows with the paired probes.
     const routeOutbound = [
       new THREE.Vector3(8.9, 0.18, -7.0),
-      new THREE.Vector3(6.4, 0.18, -7.0),
+      new THREE.Vector3(6.4, 0.18, -12.0),
       new THREE.Vector3(6.4, 0.18, 12.0),
       new THREE.Vector3(3.2, 0.18, 12.0),
       new THREE.Vector3(3.2, 0.18, -12.0),
@@ -512,7 +512,7 @@ export default function Home() {
     // Check only the first and last plant positions in each row pair, then return
     // to the starting end of the field to wait for irrigation water to arrive.
     const entryRoute: THREE.Vector3[] = [
-      new THREE.Vector3(6.4, 0.02, -7.0),
+      new THREE.Vector3(6.4, 0.02, -12.0),
       new THREE.Vector3(6.4, 0.02, 12.0),
       new THREE.Vector3(3.2, 0.02, 12.0),
       new THREE.Vector3(3.2, 0.02, -12.0),
