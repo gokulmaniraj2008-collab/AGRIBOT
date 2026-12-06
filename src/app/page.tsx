@@ -346,6 +346,77 @@ export default function Home() {
     rover.position.set(0, 0.02, 7.0);
     scene.add(rover);
 
+    // Dedicated robot parking and charging bay beside the route start.
+    const parkingBay = new THREE.Group();
+    const parkingFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.12, 3.5),
+      new THREE.MeshStandardMaterial({ color: "#777d78", roughness: 0.96 })
+    );
+    parkingFloor.position.y = 0.13;
+    parkingFloor.receiveShadow = true;
+    parkingBay.add(parkingFloor);
+
+    // Yellow parking-bay boundary markings.
+    const markingMaterial = new THREE.MeshStandardMaterial({ color: "#f3cf45", roughness: 0.8 });
+    for (const x of [-1.72, 1.72]) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 3.12), markingMaterial);
+      line.position.set(x, 0.205, 0);
+      parkingBay.add(line);
+    }
+    const backLine = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.025, 0.07), markingMaterial);
+    backLine.position.set(0, 0.205, -1.53);
+    parkingBay.add(backLine);
+
+    // Open-sided shelter roof on four steel posts.
+    const postMaterial = new THREE.MeshStandardMaterial({ color: "#59666a", metalness: 0.55, roughness: 0.5 });
+    for (const x of [-1.55, 1.55]) {
+      for (const z of [-1.35, 1.35]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.25, 0.11), postMaterial);
+        post.position.set(x, 1.27, z);
+        post.castShadow = true;
+        parkingBay.add(post);
+      }
+    }
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(3.65, 0.16, 3.35),
+      new THREE.MeshStandardMaterial({ color: "#3e6875", metalness: 0.22, roughness: 0.52 })
+    );
+    canopy.position.y = 2.48;
+    canopy.castShadow = true;
+    parkingBay.add(canopy);
+
+    // Charging cabinet and a visible cable routed toward the parked rover.
+    const charger = new THREE.Mesh(
+      new THREE.BoxGeometry(0.48, 0.82, 0.3),
+      new THREE.MeshStandardMaterial({ color: "#e6e9e5", metalness: 0.25, roughness: 0.55 })
+    );
+    charger.position.set(1.25, 0.65, -1.05);
+    charger.castShadow = true;
+    parkingBay.add(charger);
+    const statusLight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 12, 10),
+      new THREE.MeshStandardMaterial({ color: "#39b86a", emissive: "#176b35", emissiveIntensity: 0.55 })
+    );
+    statusLight.position.set(1.25, 0.82, -0.88);
+    parkingBay.add(statusLight);
+    const chargeCable = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.025, 8, 24, Math.PI),
+      new THREE.MeshStandardMaterial({ color: "#20292d", roughness: 0.8 })
+    );
+    chargeCable.rotation.x = Math.PI / 2;
+    chargeCable.position.set(0.45, 0.28, -0.95);
+    parkingBay.add(chargeCable);
+
+    // Marked exit lane joins the parking bay to the rover's field route.
+    const exitLane = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.035, 0.65),
+      new THREE.MeshStandardMaterial({ color: "#b9b6a7", roughness: 0.95 })
+    );
+    exitLane.position.set(2.95, 0.22, 0.9);
+    parkingBay.add(exitLane);
+    parkingBay.position.set(-7.35, 0, 6.2);
+    scene.add(parkingBay);
+
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
     for (const z of [-9.15, 9.15]) {
