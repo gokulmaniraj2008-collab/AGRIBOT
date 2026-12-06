@@ -23,6 +23,9 @@ export default function Home() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.autoUpdate = true;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
 
@@ -33,8 +36,8 @@ export default function Home() {
     controls.maxDistance = 28;
     controls.maxPolarAngle = Math.PI * 0.48;
 
-    scene.add(new THREE.HemisphereLight("#f5fff0", "#8a7655", 2.1));
-    const sun = new THREE.DirectionalLight("#fff4d8", 3);
+    scene.add(new THREE.HemisphereLight("#e9f4ff", "#67513b", 1.55));
+    const sun = new THREE.DirectionalLight("#fff1d5", 3.6);
     sun.position.set(-7, 15, 9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -42,11 +45,11 @@ export default function Home() {
     sun.shadow.camera.right = 14;
     sun.shadow.camera.top = 14;
     sun.shadow.camera.bottom = -14;
-    scene.add(sun);
+    scene.add(sun);\n    const fill = new THREE.DirectionalLight("#d9eaff", 0.65);\n    fill.position.set(10, 7, -8); scene.add(fill);
 
-    const ground = new THREE.Mesh(
+    // Procedural soil texture gives the field a natural, non-flat surface.\n    const soilCanvas = document.createElement("canvas");\n    soilCanvas.width = 512; soilCanvas.height = 512;\n    const soilCtx = soilCanvas.getContext("2d");\n    if (soilCtx) {\n      soilCtx.fillStyle = "#79583a"; soilCtx.fillRect(0, 0, 512, 512);\n      for (let i = 0; i < 14000; i++) {\n        const shade = 65 + Math.floor(Math.random() * 75);\n        soilCtx.fillStyle = `rgba(${shade + 65},${shade + 25},${shade},${Math.random() * 0.22})`;\n        const r = Math.random() * 2.2 + 0.3; soilCtx.beginPath(); soilCtx.arc(Math.random() * 512, Math.random() * 512, r, 0, Math.PI * 2); soilCtx.fill();\n      }\n    }\n    const soilTexture = new THREE.CanvasTexture(soilCanvas);\n    soilTexture.wrapS = soilTexture.wrapT = THREE.RepeatWrapping;\n    soilTexture.repeat.set(5, 5); soilTexture.colorSpace = THREE.SRGBColorSpace;\n\n    const ground = new THREE.Mesh(
       new THREE.BoxGeometry(21, 0.45, 19),
-      new THREE.MeshStandardMaterial({ color: "#79583a", roughness: 1 })
+      new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b18a64", roughness: 1 })
     );
     ground.position.y = -0.24;
     ground.receiveShadow = true;
@@ -54,14 +57,14 @@ export default function Home() {
 
     const topSoil = new THREE.Mesh(
       new THREE.BoxGeometry(20.6, 0.08, 18.6),
-      new THREE.MeshStandardMaterial({ color: "#9b7048", roughness: 1 })
+      new THREE.MeshStandardMaterial({ map: soilTexture, color: "#c39a70", roughness: 1 })
     );
     topSoil.position.y = 0.025;
     topSoil.receiveShadow = true;
     scene.add(topSoil);
 
-    const bedMaterial = new THREE.MeshStandardMaterial({ color: "#a77a50", roughness: 1 });
-    const plantStem = new THREE.MeshStandardMaterial({ color: "#477c36", roughness: 0.85 });
+    const bedMaterial = new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b58a61", roughness: 1 });
+    const plantStem = new THREE.MeshStandardMaterial({ color: "#477331", roughness: 0.9 });
     const leafMaterials = [
       new THREE.MeshStandardMaterial({ color: "#4f9b42", roughness: 0.8 }),
       new THREE.MeshStandardMaterial({ color: "#70ad4d", roughness: 0.8 }),
@@ -91,11 +94,11 @@ export default function Home() {
           const angle = (leaf / 6) * Math.PI * 2 + (i % 2) * 0.2;
           const length = 0.48 + (leaf % 3) * 0.07;
           const foliage = new THREE.Mesh(
-            new THREE.SphereGeometry(1, 10, 7),
+            new THREE.SphereGeometry(1, 14, 10),
             leafMaterials[(leaf + i) % leafMaterials.length]
           );
-          foliage.scale.set(0.13, 0.075, length * 0.52);
-          foliage.position.set(Math.cos(angle) * 0.2, 0.32 + (leaf % 2) * 0.12, Math.sin(angle) * 0.2);
+          foliage.scale.set(0.095, 0.055, length * 0.82);
+          foliage.position.set(Math.cos(angle) * 0.24, 0.3 + (leaf % 2) * 0.14, Math.sin(angle) * 0.24);\n          foliage.rotation.z = Math.sin(angle) * 0.18;
           foliage.rotation.y = -angle;
           foliage.rotation.x = -0.25;
           foliage.castShadow = true;
@@ -119,12 +122,12 @@ export default function Home() {
     const tank = new THREE.Group();
     const tankBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.72, 0.78, 2.25, 32),
-      new THREE.MeshStandardMaterial({ color: "#4b9fc2", roughness: 0.42, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({ color: "#2f83a9", roughness: 0.3, metalness: 0.18 })
     );
     tankBody.position.y = 1.25;
     tankBody.castShadow = true;
     tankBody.receiveShadow = true;
-    tank.add(tankBody);
+    tank.add(tankBody);\n    // Narrow vertical reinforcement ribs on the plastic tank.\n    const ribMaterial = new THREE.MeshStandardMaterial({ color: "#236d91", roughness: 0.4 });\n    for (let rib = 0; rib < 16; rib++) {\n      const angle = (rib / 16) * Math.PI * 2;\n      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.02, 0.055), ribMaterial);\n      bar.position.set(Math.cos(angle) * 0.735, 1.25, Math.sin(angle) * 0.735);\n      tank.add(bar);\n    }
     const tankTop = new THREE.Mesh(
       new THREE.CylinderGeometry(0.73, 0.73, 0.12, 32),
       new THREE.MeshStandardMaterial({ color: "#347e9e", roughness: 0.48 })
@@ -155,7 +158,7 @@ export default function Home() {
     motor.rotation.z = Math.PI / 2;
     motor.position.set(-0.08, 0.65, 0);
     motor.castShadow = true;
-    pump.add(motor);
+    pump.add(motor);\n    const finMaterial = new THREE.MeshStandardMaterial({ color: "#a94e24", metalness: 0.3, roughness: 0.55 });\n    for (let fin = 0; fin < 9; fin++) {\n      const coolingFin = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.035, 24), finMaterial);\n      coolingFin.rotation.z = Math.PI / 2;\n      coolingFin.position.set(-0.45 + fin * 0.09, 0.65, 0);\n      pump.add(coolingFin);\n    }
     const pumpHead = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.55, 0.48),
       new THREE.MeshStandardMaterial({ color: "#347e9e", metalness: 0.25, roughness: 0.5 })
@@ -181,7 +184,7 @@ export default function Home() {
     };
     addPipe(new THREE.Vector3(8.15, 0.55, -5.9), new THREE.Vector3(7.65, 0.55, -4.7), 0.09);
     addPipe(new THREE.Vector3(7.65, 0.55, -4.7), new THREE.Vector3(6.0, 0.55, -4.7), 0.09);
-    addPipe(new THREE.Vector3(6.0, 0.55, -4.7), new THREE.Vector3(5.85, 0.55, 8.2), 0.11);
+    addPipe(new THREE.Vector3(6.0, 0.55, -4.7), new THREE.Vector3(5.85, 0.55, 8.2), 0.11);\n    // Visible pipe collars and a small outlet flange near the pump.\n    const collarMaterial = new THREE.MeshStandardMaterial({ color: "#174f70", metalness: 0.55, roughness: 0.3 });\n    for (const z of [-3.9, -0.5, 3.0, 6.5]) {\n      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.12, 20), collarMaterial);\n      collar.position.set(5.85, 0.55, z); collar.rotation.x = Math.PI / 2; scene.add(collar);\n    }
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
     for (const z of [-9.15, 9.15]) {
