@@ -8,6 +8,10 @@ export default function Home() {
   const host = useRef<HTMLDivElement>(null);
   const cameraPreviewHost = useRef<HTMLDivElement>(null);
   const missionStatus = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"AUTO" | "MANUAL">("AUTO");
+  const [systemRunning, setSystemRunning] = useState(true);
+  const [manualPump, setManualPump] = useState(false);
+  const [manualValves, setManualValves] = useState([false, false, false, false]);
 
   useEffect(() => {
     const mount = host.current;
@@ -277,6 +281,34 @@ export default function Home() {
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
+    // Four independently controlled solenoid valve assemblies at the row take-offs.
+    const valveBodies: THREE.Group[] = [];
+    const valveStatusLamps: THREE.Mesh[] = [];
+    branchXs.forEach((x, index) => {
+      const valve = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 20), new THREE.MeshStandardMaterial({ color: "#273e49", metalness: 0.45, roughness: 0.4 }));
+      body.rotation.z = Math.PI / 2;
+      body.position.y = 0.48;
+      valve.add(body);
+      const coil = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.24), new THREE.MeshStandardMaterial({ color: "#d4a83e", metalness: 0.25, roughness: 0.45 }));
+      coil.position.set(0, 0.78, 0);
+      valve.add(coil);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshStandardMaterial({ color: "#aab5aa", emissive: "#263126", emissiveIntensity: 0.2 }));
+      lamp.position.set(0.18, 0.82, 0);
+      valve.add(lamp);
+      valve.position.set(x + 0.55, 0.1, -11.7);
+      scene.add(valve);
+      valveBodies.push(valve);
+      valveStatusLamps.push(lamp);
+    });
+    // Central ESP32 irrigation controller enclosure beside the tank and pump.
+    const controllerBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.38), new THREE.MeshStandardMaterial({ color: "#e2e8e2", metalness: 0.18, roughness: 0.55 }));
+    controllerBox.position.set(-9.45, 0.72, 8.1);
+    controllerBox.castShadow = true;
+    scene.add(controllerBox);
+    const controllerLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 }));
+    controllerLed.position.set(-9.45, 0.98, 7.89);
+    scene.add(controllerLed);
     // Forward entry street, then a four-lane right-angle zigzag through the crop field.
     const routePoints = [
       new THREE.Vector3(8.9, 0.18, -7.0),
@@ -393,9 +425,9 @@ export default function Home() {
     // Two short retractable soil-probe assemblies, one on each side.
     const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
     const soilProbes: THREE.Mesh[] = [];
-    for (const x of [-0.42, 0.42]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.07), chassisMaterial);
-      arm.position.set(x * 0.78, 0.5, -0.12);
+    for (const x of [-1.58, 1.58]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.07), chassisMaterial);
+      arm.position.set(x * 0.5, 0.5, -0.12);
       rover.add(arm);
       const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.42, 12), probeMaterial);
       probe.position.set(x, 0.24, -0.12);
@@ -511,52 +543,27 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    // Plant-by-plant mission: stop beside every plant, probe 5 cm, read moisture,
-    // send the reading to the tank controller, and wait for watering confirmation.
-    type MissionPoint = { x: number; z: number; row: number; plant: number };
-    const missionPoints: MissionPoint[] = [];
-    const rowOrder = [
-      { row: 3, x: 4.8, start: 0, end: 16, step: 1 },
-      { row: 2, x: 1.6, start: 16, end: 0, step: -1 },
-      { row: 1, x: -1.6, start: 0, end: 16, step: 1 },
-      { row: 0, x: -4.8, start: 16, end: 0, step: -1 }
-    ];
-    rowOrder.forEach((lane) => {
-      for (let i = lane.start; lane.step > 0 ? i <= lane.end : i >= lane.end; i += lane.step) {
-        missionPoints.push({ x: lane.x + 1.02, z: -12 + i * 1.5, row: lane.row + 1, plant: i + 1 });
-      }
-    });
-    const entryPoints = [
+    // Single first-position monitoring stop: rover uses the central lane between
+    // crop rows 2 and 3, aligns one probe with each adjacent first plant, then stays.
+    const entryRoute = [
       new THREE.Vector3(8.9, 0.02, -7.0),
       new THREE.Vector3(6.4, 0.02, -7.0),
-      new THREE.Vector3(6.4, 0.02, -12.0),
-      new THREE.Vector3(5.82, 0.02, -12.0)
+      new THREE.Vector3(6.4, 0.02, 16.0),
+      new THREE.Vector3(0, 0.02, 16.0),
+      new THREE.Vector3(0, 0.02, 12.0)
     ];
-    const exitPoints = [
-      new THREE.Vector3(-3.78, 0.02, 12.0),
-      new THREE.Vector3(-4.8, 0.02, 12.0),
-      new THREE.Vector3(-4.8, 0.02, 16.0),
-      new THREE.Vector3(10.8, 0.02, 16.0),
-      new THREE.Vector3(10.8, 0.02, -7.0),
-      new THREE.Vector3(8.9, 0.02, -7.0)
-    ];
-    const plantTargets = missionPoints.map((p) => new THREE.Vector3(p.x, 0.02, p.z));
-    const trip = [...entryPoints, ...plantTargets, ...exitPoints];
-    const firstPlantIndex = entryPoints.length;
-    const lastPlantIndex = firstPlantIndex + plantTargets.length - 1;
+    const targetStop = new THREE.Vector3(0, 0.02, 12.0);
     let waypoint = 1;
-    let missionPhase: "moving" | "lowering" | "measuring" | "sending" | "watering" | "retracting" = "moving";
+    let missionPhase: "moving" | "lowering" | "monitoring" | "watering" | "complete" = "moving";
     let phaseTime = 0;
-    let plantIndex = 0;
-    let moistureReading = 0;
+    let leftMoisture = 28;
+    let rightMoisture = 43;
     let pumpRunning = false;
-    let waterFlow = false;
-    let roverPause = 1.2;
-    const roverSpeed = 1.35;
-    const waterPulse = new THREE.Mesh(
-      new THREE.SphereGeometry(0.14, 16, 12),
-      new THREE.MeshStandardMaterial({ color: "#54c9f4", emissive: "#168bc4", emissiveIntensity: 1.1 })
-    );
+    let roverStopped = false;
+    let wateringElapsed = 0;
+    const roverSpeed = 1.2;
+    const valveOn = [false, false, false, false];
+    const waterPulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshStandardMaterial({ color: "#54c9f4", emissive: "#168bc4", emissiveIntensity: 1.1 }));
     waterPulse.visible = false;
     scene.add(waterPulse);
     const pumpLampMaterial = new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 });
@@ -564,26 +571,21 @@ export default function Home() {
     pumpLamp.position.set(-7.15, 1.12, 8.5);
     scene.add(pumpLamp);
     const signalMaterial = new THREE.LineDashedMaterial({ color: "#37c8ee", dashSize: 0.28, gapSize: 0.16, transparent: true, opacity: 0.9 });
-    const signalGeometry = new THREE.BufferGeometry().setFromPoints([rover.position.clone(), new THREE.Vector3(-7.15, 1.0, 8.5)]);
-    const wirelessSignal = new THREE.Line(signalGeometry, signalMaterial);
+    const wirelessSignal = new THREE.Line(new THREE.BufferGeometry().setFromPoints([rover.position.clone(), new THREE.Vector3(-9.45, 1.0, 8.1)]), signalMaterial);
     wirelessSignal.computeLineDistances();
     wirelessSignal.visible = false;
     scene.add(wirelessSignal);
     const updateMissionStatus = (message: string) => {
-      if (missionStatus.current) {
-        missionStatus.current.textContent = message;
-      }
+      if (missionStatus.current) missionStatus.current.textContent = message;
     };
-    updateMissionStatus("READY · Rover is in the parking bay");
+    updateMissionStatus("AUTO READY · Moving through the central lane to the first left/right plants");
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       phaseTime += delta;
 
-      if (roverPause > 0) {
-        roverPause = Math.max(0, roverPause - delta);
-      } else if (missionPhase === "moving") {
-        const target = trip[waypoint];
+      if (missionPhase === "moving" && systemRunning) {
+        const target = entryRoute[waypoint];
         const dx = target.x - rover.position.x;
         const dz = target.z - rover.position.z;
         const distance = Math.hypot(dx, dz);
@@ -597,72 +599,58 @@ export default function Home() {
         }
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
-          if (waypoint >= firstPlantIndex && waypoint <= lastPlantIndex) {
-            plantIndex = waypoint - firstPlantIndex;
+          waypoint += 1;
+          if (waypoint >= entryRoute.length) {
+            rover.position.copy(targetStop);
+            roverStopped = true;
             missionPhase = "lowering";
             phaseTime = 0;
-            updateMissionStatus(`STOPPED · Row ${missionPoints[plantIndex].row}, Plant ${missionPoints[plantIndex].plant} · lowering probe 5 cm`);
-          } else if (waypoint > lastPlantIndex) {
-            waypoint = 1;
-            roverPause = 1.2;
-            updateMissionStatus("MISSION COMPLETE · Returned to parking · restarting shortly");
-          } else {
-            waypoint += 1;
+            updateMissionStatus("FIRST PLANTS FOUND · Rover stopped in central lane · lowering both probes 5 cm");
           }
         }
-      } else if (missionPhase === "lowering") {
-        const t = Math.min(phaseTime / 0.7, 1);
+      } else if (missionPhase === "lowering" && systemRunning) {
+        const t = Math.min(phaseTime / 0.9, 1);
         soilProbes.forEach((probe) => { probe.position.y = 0.24 - 0.05 * t; });
         if (t >= 1) {
-          missionPhase = "measuring"; phaseTime = 0;
-          updateMissionStatus(`MEASURING · Row ${missionPoints[plantIndex].row}, Plant ${missionPoints[plantIndex].plant}`);
+          missionPhase = "monitoring"; phaseTime = 0;
+          wirelessSignal.visible = true;
+          updateMissionStatus("DUAL-SIDE MONITORING · Left and right probes inserted · sending readings to central ESP32");
         }
-      } else if (missionPhase === "measuring" && phaseTime >= 1.0) {
-        moistureReading = 24 + ((plantIndex * 17) % 25);
-        missionPhase = "sending"; phaseTime = 0;
-        wirelessSignal.visible = true;
-        updateMissionStatus(`SOIL ${moistureReading}% · Sending reading wirelessly to tank controller`);
-      } else if (missionPhase === "sending" && phaseTime >= 0.9) {
-        wirelessSignal.visible = false;
-        if (moistureReading < 35) {
-          pumpRunning = true; waterFlow = true;
-          missionPhase = "watering"; phaseTime = 0;
-          waterPulse.visible = true;
-          updateMissionStatus(`DRY SOIL ${moistureReading}% · Pump ON · watering · rover waiting for completion signal`);
-        } else {
-          missionPhase = "retracting"; phaseTime = 0;
-          updateMissionStatus(`MOISTURE OK ${moistureReading}% · No watering needed · retracting probe`);
+      } else if (missionPhase === "monitoring" && systemRunning) {
+        // Deterministic demonstration values; real hardware replaces these simulated readings.
+        leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18));
+        rightMoisture = 43 + Math.round(2 * Math.sin(clock.elapsedTime * 0.14));
+        if (phaseTime >= 4) {
+          missionPhase = "watering"; phaseTime = 0; wateringElapsed = 0;
+          pumpRunning = true;
+          valveOn[0] = leftMoisture < 35;
+          valveOn[1] = rightMoisture < 35;
+          updateMissionStatus("CONTROLLER DECISION · Left zone dry · Valve 1 OPEN · Right side within target · rover remains stationary");
         }
-      } else if (missionPhase === "watering" && phaseTime >= 3.0) {
-        // Simulated controller acknowledgement: only now may the rover leave this plant.
-        pumpRunning = false; waterFlow = false; waterPulse.visible = false;
-        missionPhase = "retracting"; phaseTime = 0;
-        updateMissionStatus("WATERING COMPLETE · Controller confirmation received · retracting probe");
-      } else if (missionPhase === "retracting") {
-        const t = Math.min(phaseTime / 0.7, 1);
-        soilProbes.forEach((probe) => { probe.position.y = 0.19 + 0.05 * t; });
-        if (t >= 1) {
-          soilProbes.forEach((probe) => { probe.position.y = 0.24; });
-          plantIndex += 1;
-          waypoint += 1;
-          missionPhase = "moving"; phaseTime = 0;
-          if (plantIndex < missionPoints.length) {
-            const next = missionPoints[plantIndex];
-            updateMissionStatus(`MOVING · Next: Row ${next.row}, Plant ${next.plant}`);
-          } else {
-            updateMissionStatus("ALL 68 PLANTS CHECKED · Returning to parking");
-          }
+      } else if (missionPhase === "watering" && systemRunning) {
+        wateringElapsed += delta;
+        // Simulated water moves from the far header toward the start-side outlets.
+        waterPulse.visible = pumpRunning;
+        waterPulse.position.set(-6.2 + ((wateringElapsed * 1.5) % 11.5), 0.85, -15.0);
+        if (wateringElapsed >= 6 || wateringElapsed >= 10) {
+          valveOn[0] = false; valveOn[1] = false; valveOn[2] = false; valveOn[3] = false;
+          pumpRunning = false; waterPulse.visible = false;
+          missionPhase = "complete";
+          updateMissionStatus("IRRIGATION COMPLETE · Valves CLOSED · Pump OFF · Rover still parked at the first-plant monitoring point");
         }
       }
 
+      valveStatusLamps.forEach((lamp, i) => {
+        const material = lamp.material as THREE.MeshStandardMaterial;
+        material.color.set(valveOn[i] ? "#43df83" : "#aab5aa");
+        material.emissive.set(valveOn[i] ? "#16a85c" : "#263126");
+        material.emissiveIntensity = valveOn[i] ? 1.8 : 0.2;
+      });
       pumpLampMaterial.color.set(pumpRunning ? "#45e68c" : "#35c878");
       pumpLampMaterial.emissive.set(pumpRunning ? "#16c96b" : "#147c43");
       pumpLampMaterial.emissiveIntensity = pumpRunning ? 2.2 : 0.8;
-      if (waterFlow) {
-        waterPulse.position.set(missionPoints[plantIndex].x - 0.45, 0.26, missionPoints[plantIndex].z);
-      }
-      if (wirelessSignal.visible) {
-        wirelessSignal.geometry.setFromPoints([rover.position.clone().add(new THREE.Vector3(0, 1.4, 0)), new THREE.Vector3(-7.15, 1.0, 8.5)]);
+      if (wirelessSignal.visible && roverStopped) {
+        wirelessSignal.geometry.setFromPoints([rover.position.clone().add(new THREE.Vector3(0, 1.5, 0)), new THREE.Vector3(-9.45, 1.0, 8.1)]);
         wirelessSignal.computeLineDistances();
       }
       controls.update();
@@ -705,13 +693,29 @@ export default function Home() {
         <div ref={host} className="three-host" />
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
-      <section className="mission-status-panel" aria-label="Automatic irrigation mission status"><span className="mission-status-label">AUTOMATIC IRRIGATION WORKFLOW</span><p ref={missionStatus}>READY · Rover is in the parking bay</p><span className="mission-status-detail">Stop at each plant · probe 5 cm · measure · send to controller · wait for watering confirmation</span></section>
-      <section className="rover-camera" aria-label="Rover camera live preview">
+      <section className="mission-status-panel" aria-label="Automatic irrigation mission status"><span className="mission-status-label">DUAL-SIDE FIRST-PLANT MONITORING</span><p ref={missionStatus}>AUTO READY · Moving through the central lane</p><span className="mission-status-detail">Exactly two probes · left and right first plants · continuous readings · rover stays stationary during irrigation</span></section>
+
+      <section className="control-dashboard">
+        <div className="dashboard-title"><div><p>LIVE SYSTEM DASHBOARD</p><h2>Central irrigation controller</h2></div><span className="connection-pill"><i /> SIMULATION ONLINE</span></div>
+        <div className="control-toolbar">
+          <div className="mode-switch"><button className={mode === "AUTO" ? "selected" : ""} onClick={() => setMode("AUTO")}>AUTO MODE</button><button className={mode === "MANUAL" ? "selected" : ""} onClick={() => setMode("MANUAL")}>MANUAL MODE</button></div>
+          <button className={systemRunning ? "stop-button" : "start-button"} onClick={() => setSystemRunning(!systemRunning)}>{systemRunning ? "STOP SYSTEM" : "START SYSTEM"}</button>
+        </div>
+        <div className="telemetry-grid">
+          <article className="telemetry-card"><span>LEFT ROOT ZONE</span><strong>28%</strong><small className="dry-state">DRY · VALVE 1 REQUEST</small><div className="moisture-track"><i style={{width:"28%"}} /></div></article>
+          <article className="telemetry-card"><span>RIGHT ROOT ZONE</span><strong>43%</strong><small className="ok-state">MOISTURE OK</small><div className="moisture-track"><i style={{width:"43%"}} /></div></article>
+          <article className="telemetry-card"><span>WATER PUMP</span><strong>{systemRunning && mode === "AUTO" ? "AUTO" : manualPump ? "ON" : "STANDBY"}</strong><small>{systemRunning ? "Controller managed" : "System paused"}</small><button className="mini-control" disabled={mode !== "MANUAL"} onClick={() => setManualPump(!manualPump)}>{manualPump ? "TURN OFF" : "TURN ON"}</button></article>
+          <article className="telemetry-card"><span>ROVER POSITION</span><strong>{systemRunning ? "HOLD" : "PAUSED"}</strong><small>Central lane · first plant pair</small><small>GPS: awaiting NEO-6M hardware</small></article>
+        </div>
+        <div className="valve-panel"><div className="panel-heading"><h3>Four irrigation zones</h3><span>Solenoid valve status</span></div><div className="valve-grid">{[1,2,3,4].map((n) => <div className="valve-row" key={n}><span className="valve-dot" style={{background:manualValves[n-1] ? "#29a85e" : "#aab5aa"}} /><div><b>Valve {n}</b><small>Crop row {n}</small></div><strong>{manualValves[n-1] ? "OPEN" : "CLOSED"}</strong><button disabled={mode !== "MANUAL"} onClick={() => setManualValves(old => old.map((v,i) => i === n-1 ? !v : v))}>{manualValves[n-1] ? "Close" : "Open"}</button></div>)}</div></div>
+        <div className="architecture-grid"><article><h3>Rover controller · ESP32</h3><p>ESP32-CAM plant detection · L298N four-wheel drive · left/right capacitive probes · NEO-6M GPS · wireless telemetry</p></article><article><h3>Tank controller · ESP32</h3><p>Wireless data receiver · four valve driver channels · pump driver · flow feedback · maximum irrigation timeout · sensor fault interlock</p></article></div>
+        <div className="safety-note"><b>Safety interlocks:</b> pump must stop on no-flow, sensor fault, maximum run-time or emergency stop; valves fail closed. The web prototype displays simulated readings and does not operate real hardware.</div>
+      </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
             <p className="camera-eyebrow">ROVER CAMERA · 3D SIMULATION</p>
             <h2>Live rover viewpoint</h2>
-            <span className="camera-subtitle">Live view from the camera mounted on the moving 3D rover.</span>
+            <span className="camera-subtitle">Simulated ESP32-CAM viewpoint from the stationary monitoring position.</span>
           </div>
           <span className="camera-status camera-live"><i /> Simulation live</span>
         </div>
@@ -721,7 +725,7 @@ export default function Home() {
         </div>
         <p className="camera-note">This is a live-rendered 3D simulation from the rover's mounted camera; it does not require a physical camera stream.</p>
       </section>
-      <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>68 PLANT CHECKS</span><span>·</span><span>AUTO IRRIGATION</span></footer>
+      
     </main>
   );
 }
