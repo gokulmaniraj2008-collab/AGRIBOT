@@ -250,7 +250,13 @@ export default function Home() {
     const teeMaterial = new THREE.MeshStandardMaterial({ color: "#174f70", metalness: 0.5, roughness: 0.32 });
     const sensorMaterial = new THREE.MeshStandardMaterial({ color: "#e4b84c", metalness: 0.25, roughness: 0.4 });
     branchXs.forEach((x) => {
+      // Feed each row from the header, then run a blue irrigation lateral
+      // alongside the plants from the first plant (z=7.5) to the last (z=-7.5).
+      const lateralX = x + 0.55;
       addPipe(new THREE.Vector3(x, 0.72, 8.7), new THREE.Vector3(x, 0.72, 8.15), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, 8.15), new THREE.Vector3(lateralX, 0.34, 7.5), 0.065);
+      addPipe(new THREE.Vector3(lateralX, 0.34, 7.5), new THREE.Vector3(lateralX, 0.34, -7.5), 0.055);
+
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
       tee.position.set(x, 0.72, 8.7);
       tee.castShadow = true;
