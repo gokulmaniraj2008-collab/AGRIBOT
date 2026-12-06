@@ -260,6 +260,92 @@ export default function Home() {
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
+    // Rover route: central aisle between the two middle crop rows.
+    const routePoints = [
+      new THREE.Vector3(0, 0.18, 8.0),
+      new THREE.Vector3(0, 0.18, -8.0)
+    ];
+    const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
+    const routeLine = new THREE.Line(
+      routeGeometry,
+      new THREE.LineDashedMaterial({ color: "#f2c94c", dashSize: 0.42, gapSize: 0.24, linewidth: 2 })
+    );
+    routeLine.computeLineDistances();
+    scene.add(routeLine);
+
+    // Direction arrows along the planned rover path.
+    const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
+    for (const z of [5.8, 2.2, -1.4, -5.0]) {
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
+      arrow.rotation.x = Math.PI / 2;
+      arrow.position.set(0, 0.22, z);
+      arrow.castShadow = true;
+      scene.add(arrow);
+    }
+
+    // Compact four-wheel field rover with camera mast and paired soil probes.
+    const rover = new THREE.Group();
+    const chassisMaterial = new THREE.MeshStandardMaterial({ color: "#34434a", metalness: 0.35, roughness: 0.62 });
+    const bodyMaterial = new THREE.MeshStandardMaterial({ color: "#e6a23c", metalness: 0.18, roughness: 0.48 });
+    const wheelMaterial = new THREE.MeshStandardMaterial({ color: "#202629", roughness: 0.95 });
+    const hubMaterial = new THREE.MeshStandardMaterial({ color: "#aeb8ba", metalness: 0.65, roughness: 0.35 });
+
+    const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 1.12), chassisMaterial);
+    lowerFrame.position.y = 0.48;
+    lowerFrame.castShadow = true;
+    rover.add(lowerFrame);
+    const roverBody = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.34, 0.88), bodyMaterial);
+    roverBody.position.set(0, 0.73, 0);
+    roverBody.castShadow = true;
+    rover.add(roverBody);
+    const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.13, 0.12), chassisMaterial);
+    frontPanel.position.set(0, 0.72, -0.49);
+    rover.add(frontPanel);
+
+    // Four chunky wheels with visible hubs.
+    for (const x of [-0.48, 0.48]) {
+      for (const z of [-0.36, 0.36]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 20), wheelMaterial);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.34, z);
+        wheel.castShadow = true;
+        rover.add(wheel);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.17, 16), hubMaterial);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.set(x, 0.34, z);
+        rover.add(hub);
+      }
+    }
+
+    // Raised camera mast, camera housing and forward-facing lens.
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 0.07), hubMaterial);
+    mast.position.set(0, 1.2, 0.18);
+    rover.add(mast);
+    const cameraHousing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.2), chassisMaterial);
+    cameraHousing.position.set(0, 1.55, -0.02);
+    cameraHousing.castShadow = true;
+    rover.add(cameraHousing);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.055, 20), new THREE.MeshStandardMaterial({ color: "#172d3a", metalness: 0.65, roughness: 0.2 }));
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(0, 1.55, -0.15);
+    rover.add(lens);
+
+    // Two short retractable soil-probe assemblies, one on each side.
+    const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
+    for (const x of [-0.58, 0.58]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.07), chassisMaterial);
+      arm.position.set(x * 0.72, 0.5, -0.12);
+      rover.add(arm);
+      const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.42, 12), probeMaterial);
+      probe.position.set(x, 0.24, -0.12);
+      probe.castShadow = true;
+      rover.add(probe);
+    }
+
+    // Rover waits at the start of the central aisle; its nose faces the route.
+    rover.position.set(0, 0.02, 7.0);
+    scene.add(rover);
+
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
     for (const z of [-9.15, 9.15]) {
