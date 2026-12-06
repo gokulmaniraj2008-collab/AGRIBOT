@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { buildLights, buildMeadow, buildSky, buildTrees, createReflectionEnvironment } from "./scene/environment";
+import { buildRover, CAMERA_LENS, WHEEL_RADIUS } from "./scene/rover";
+import { PROBE_DEPTH, PROBE_REST_Y } from "./scene/coordinates";
+import type { BuildContext } from "./scene/utils";
 
 export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
   const saveSelected3D = () => { const o=selectedObject.current; if(!o)return; try { const saved=JSON.parse(localStorage.getItem("agribot-live-3d-layout")||"{}"); saved[o.name||o.uuid]={x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y,scale:o.scale.x}; localStorage.setItem("agribot-live-3d-layout",JSON.stringify(saved)); } catch {} };
@@ -28,8 +30,6 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
     if (!mount) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#dcebd8");
-    scene.fog = new THREE.Fog("#dcebd8", 34, 68);
 
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
     camera.position.set(23, 19, 27);
@@ -42,25 +42,33 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.autoUpdate = true;
-    // A soft studio environment gives plastic, rubber and painted metal
-    // believable reflected highlights without changing the outdoor backdrop.
-    const environmentGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnvironment = new RoomEnvironment();
-    const environmentTexture = environmentGenerator.fromScene(roomEnvironment, 0.04).texture;
-    roomEnvironment.dispose();
+    const buildContext: BuildContext = {
+      scene,
+      textures: [],
+      anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    };
+    // Outdoor HDR-style reflections, a soft meadow ground and distant tree line
+    // make the existing farm and the detailed rover read as a real landscape.
+    buildSky(scene);
+    const environmentTexture = createReflectionEnvironment(renderer);
     scene.environment = environmentTexture;
-    environmentGenerator.dispose();
+    scene.environmentIntensity = 0.85;
+    buildLights(scene);
+    buildMeadow(buildContext);
+    buildTrees(buildContext);
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
 
     const previewMount = cameraPreviewHost.current;
     const previewRenderer = previewMount ? new THREE.WebGLRenderer({ antialias: true, alpha: false }) : null;
     const roverCamera = new THREE.PerspectiveCamera(72, 16 / 9, 0.08, 90);
+    let previewEnvironment: THREE.Texture | null = null;
     if (previewRenderer && previewMount) {
       previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
       previewRenderer.setSize(previewMount.clientWidth, previewMount.clientHeight);
       previewMount.appendChild(previewRenderer.domElement);
+      previewEnvironment = createReflectionEnvironment(previewRenderer);
     }
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -463,118 +471,12 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
     addRouteArrow(0, -5, "up"); addRouteArrow(0, 5, "up");
     addRouteArrow(-3.2, 5, "down"); addRouteArrow(-3.2, -5, "down");
 
-    // Compact four-wheel field rover with camera mast and paired soil probes.
-    const rover = new THREE.Group();
-    const chassisMaterial = new THREE.MeshStandardMaterial({ color: "#34434a", metalness: 0.35, roughness: 0.62 });
-    const bodyMaterial = new THREE.MeshStandardMaterial({ color: "#e6a23c", metalness: 0.18, roughness: 0.48 });
-    const wheelMaterial = new THREE.MeshStandardMaterial({ color: "#202629", roughness: 0.95 });
-    const hubMaterial = new THREE.MeshStandardMaterial({ color: "#aeb8ba", metalness: 0.65, roughness: 0.35 });
-
-    const lowerFrame = new THREE.Mesh(new RoundedBoxGeometry(0.82, 0.16, 1.12, 3, 0.045), chassisMaterial);
-    lowerFrame.position.y = 0.48;
-    lowerFrame.castShadow = true;
-    rover.add(lowerFrame);
-    const roverBody = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.34, 0.88, 4, 0.075), bodyMaterial);
-    roverBody.position.set(0, 0.73, 0);
-    roverBody.castShadow = true;
-    rover.add(roverBody);
-    const frontPanel = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.13, 0.12, 3, 0.035), chassisMaterial);
-    frontPanel.position.set(0, 0.72, -0.49);
-    rover.add(frontPanel);
-
-    // Four chunky wheels with visible hubs.
-    const roverWheels: THREE.Mesh[] = [];
-    for (const x of [-0.48, 0.48]) {
-      for (const z of [-0.36, 0.36]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 20), wheelMaterial);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(x, 0.34, z);
-        wheel.castShadow = true;
-        rover.add(wheel);
-        roverWheels.push(wheel);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.17, 16), hubMaterial);
-        hub.rotation.z = Math.PI / 2;
-        hub.position.set(x, 0.34, z);
-        rover.add(hub);
-
-        // Raised rubber lugs give the chunky all-terrain tyres a readable tread.
-        const treadMaterial = new THREE.MeshStandardMaterial({ color: "#343b3c", roughness: 0.98 });
-        for (let lug = 0; lug < 12; lug++) {
-          const angle = (lug / 12) * Math.PI * 2;
-          const tread = new THREE.Mesh(new RoundedBoxGeometry(0.19, 0.065, 0.12, 2, 0.018), treadMaterial);
-          tread.position.set(x, 0.34 + Math.sin(angle) * 0.215, z + Math.cos(angle) * 0.215);
-          tread.rotation.x = angle;
-          tread.castShadow = true;
-          rover.add(tread);
-        }
-
-        // Small metallic wheel bolts around each visible hub face.
-        const boltMaterial = new THREE.MeshStandardMaterial({ color: "#d5dcda", metalness: 0.78, roughness: 0.28 });
-        const outerX = x + Math.sign(x) * 0.092;
-        for (let bolt = 0; bolt < 6; bolt++) {
-          const angle = (bolt / 6) * Math.PI * 2;
-          const fastener = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), boltMaterial);
-          fastener.position.set(outerX, 0.34 + Math.sin(angle) * 0.065, z + Math.cos(angle) * 0.065);
-          rover.add(fastener);
-        }
-      }
-    }
-
-    // Sealed headlamps, red rear markers and a low protective front bumper.
-    const lampHousingMaterial = new THREE.MeshStandardMaterial({ color: "#303a3e", metalness: 0.35, roughness: 0.52 });
-    const headlampMaterial = new THREE.MeshStandardMaterial({ color: "#fff1bd", emissive: "#ffd66a", emissiveIntensity: 0.7, roughness: 0.25 });
-    const rearLampMaterial = new THREE.MeshStandardMaterial({ color: "#e45c43", emissive: "#8e241b", emissiveIntensity: 0.45, roughness: 0.35 });
-    for (const x of [-0.23, 0.23]) {
-      const housing = new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.095, 0.08, 2, 0.025), lampHousingMaterial);
-      housing.position.set(x, 0.77, -0.47);
-      rover.add(housing);
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.046, 14, 10), headlampMaterial);
-      lens.scale.set(1.25, 0.8, 0.48);
-      lens.position.set(x, 0.77, -0.52);
-      rover.add(lens);
-      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), rearLampMaterial);
-      tail.position.set(x, 0.73, 0.45);
-      rover.add(tail);
-    }
-    const bumper = new THREE.Mesh(new RoundedBoxGeometry(0.88, 0.12, 0.15, 3, 0.035), chassisMaterial);
-    bumper.position.set(0, 0.46, -0.57);
-    bumper.castShadow = true;
-    rover.add(bumper);
-
-    // Raised camera mast, camera housing and forward-facing lens.
-    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 0.07), hubMaterial);
-    mast.position.set(0, 1.2, 0.18);
-    rover.add(mast);
-    const cameraHousing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.2), chassisMaterial);
-    cameraHousing.position.set(0, 1.55, -0.02);
-    cameraHousing.castShadow = true;
-    rover.add(cameraHousing);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.055, 20), new THREE.MeshStandardMaterial({ color: "#172d3a", metalness: 0.65, roughness: 0.2 }));
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(0, 1.55, -0.15);
-    rover.add(lens);
-
-    // Two short retractable soil-probe assemblies, one on each side.
-    const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
-    const soilProbes: THREE.Mesh[] = [];
-    for (const x of [-1.0, 1.0]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.07, 0.07), chassisMaterial);
-      arm.position.set(x * 0.5, 0.5, -0.48);
-      rover.add(arm);
-      const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.32, 12), probeMaterial);
-      // Probe tips reach the soil 60 cm away from each plant stem.
-      probe.position.set(x, 0.205, -0.85);
-      probe.castShadow = true;
-      rover.add(probe);
-      soilProbes.push(probe);
-    }
-
-    // Rover starts in the parking bay on the right side, opposite the tank and pump.
+    // Detailed, weatherproof rover assembled from the realistic scene module.
+    const { group: rover, wheels: roverWheels, probes: soilProbes } = buildRover(buildContext);
     rover.name = "AGRIBOT rover";
     rover.position.set(8.9, 0.02, -7.0);
-    // Virtual camera is mounted at the same location as the rover camera lens.
-    roverCamera.position.set(0, 1.55, -0.19);
-    roverCamera.lookAt(0, 1.48, -18);
+    roverCamera.position.set(CAMERA_LENS.x, CAMERA_LENS.y, CAMERA_LENS.z - 0.05);
+    roverCamera.lookAt(0, CAMERA_LENS.y - 0.07, -18);
     rover.add(roverCamera);
     scene.add(rover);
 
@@ -863,7 +765,7 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         if (distance > 0.0001) {
           rover.rotation.y = Math.atan2(-dx, -dz);
           rover.position.x += dx / distance * step; rover.position.z += dz / distance * step;
-          roverWheels.forEach((wheel) => { wheel.rotation.x += step / 0.22; });
+          roverWheels.forEach((wheel) => { wheel.rotation.x += step / WHEEL_RADIUS; });
         }
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
@@ -881,7 +783,7 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       } else if (missionPhase === "lowering" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.35, 1);
         // 7 cm actuator travel places the 32 cm probe tip 5 cm below soil level.
-        soilProbes.forEach((probe) => { probe.position.y = 0.205 - 0.07 * t; });
+        soilProbes.forEach((probe) => { probe.position.y = PROBE_REST_Y - PROBE_DEPTH * t; });
         if (t >= 1) { missionPhase = "monitoring"; phaseTime = 0; }
       } else if (missionPhase === "monitoring" && systemRunningRef.current) {
         leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18 + waypoint));
@@ -937,9 +839,9 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         }
       } else if (missionPhase === "retracting" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.3, 1);
-        soilProbes.forEach((probe) => { probe.position.y = 0.135 + 0.07 * t; });
+        soilProbes.forEach((probe) => { probe.position.y = PROBE_REST_Y - PROBE_DEPTH + PROBE_DEPTH * t; });
         if (t >= 1) {
-          soilProbes.forEach((probe) => { probe.position.y = 0.205; });
+          soilProbes.forEach((probe) => { probe.position.y = PROBE_REST_Y; });
           waypoint += 1; phaseTime = 0;
           if (waypoint >= entryRoute.length) {
             roverStopped = false;
@@ -973,7 +875,7 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         if (distance > 0.0001) {
           rover.rotation.y = Math.atan2(-dx, -dz);
           rover.position.x += dx / distance * step; rover.position.z += dz / distance * step;
-          roverWheels.forEach((wheel) => { wheel.rotation.x += step / 0.22; });
+          roverWheels.forEach((wheel) => { wheel.rotation.x += step / WHEEL_RADIUS; });
         }
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
@@ -1002,7 +904,11 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       controls.enabled = !draggingObject;
       controls.update();
       renderer.render(scene, camera);
-      if (previewRenderer) previewRenderer.render(scene, roverCamera);
+      if (previewRenderer && previewEnvironment) {
+        scene.environment = previewEnvironment;
+        previewRenderer.render(scene, roverCamera);
+        scene.environment = environmentTexture;
+      }
     };
     animate();
 
@@ -1022,6 +928,8 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         }
       });
       environmentTexture.dispose();
+      previewEnvironment?.dispose();
+      buildContext.textures.forEach((texture) => texture.dispose());
       renderer.dispose();
       renderer.domElement.remove();
       if (previewRenderer) {
