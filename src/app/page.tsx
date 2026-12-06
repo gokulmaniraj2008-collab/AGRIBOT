@@ -573,10 +573,8 @@ export default function Home() {
         }
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
-          if (waypoint >= 2) {
-            missionPhase = "lowering"; phaseTime = 0;
-            updateMissionStatus("ENDPOINT CHECK · Stopped at row end · lowering both moisture probes");
-          } else { waypoint += 1; }
+          missionPhase = "lowering"; phaseTime = 0;
+          updateMissionStatus("PLANT CHECKPOINT · Rover stopped clear of the plants · lowering both 5 cm moisture probes");
         }
       } else if (missionPhase === "lowering" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.35, 1);
@@ -589,9 +587,22 @@ export default function Home() {
         const adjacentRows = aisleX > 1.5 ? [2, 3] : aisleX < -1.5 ? [0, 1] : [1, 2];
         rowMoisture[adjacentRows[0]] = leftMoisture;
         rowMoisture[adjacentRows[1]] = rightMoisture;
-        if (phaseTime >= 0.45) {
-          missionPhase = "retracting"; phaseTime = 0;
-          updateMissionStatus("ENDPOINT RECORDED · First/last plant moisture saved · retracting probes");
+        if (phaseTime >= 0.8) {
+          const aisleX = rover.position.x;
+          const adjacentRows = aisleX > 1.5 ? [2, 3] : aisleX < -1.5 ? [0, 1] : [1, 2];
+          valveOn.fill(false);
+          if (leftMoisture < 35) valveOn[adjacentRows[0]] = true;
+          if (rightMoisture < 35) valveOn[adjacentRows[1]] = true;
+          pumpRunning = valveOn.some(Boolean);
+          phaseTime = 0;
+          if (pumpRunning) {
+            missionPhase = "watering";
+            wateringElapsed = 0;
+            updateMissionStatus("DRY SOIL DETECTED · Rover holding position · watering only the required adjacent row zone(s)");
+          } else {
+            missionPhase = "retracting";
+            updateMissionStatus("MOISTURE OK · No water needed here · retracting probes");
+          }
         }
       } else if (missionPhase === "retracting" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.3, 1);
@@ -600,15 +611,13 @@ export default function Home() {
           soilProbes.forEach((probe) => { probe.position.y = 0.24; });
           waypoint += 1; phaseTime = 0;
           if (waypoint >= entryRoute.length) {
-            roverStopped = true; missionPhase = "watering"; wateringElapsed = 0;
-            rowMoisture.forEach((moisture, row) => { valveOn[row] = moisture < 35; });
-            soilProbes.forEach((probe) => { probe.position.y = -0.18; });
-            pumpRunning = valveOn.some(Boolean);
-            wirelessSignal.visible = true;
-            updateMissionStatus("ALL ROW ENDPOINTS CHECKED · Rover waiting at the starting end with probes inserted · watching for water arriving from the far end");
+            roverStopped = false;
+            missionPhase = "returning";
+            waypoint = 0;
+            updateMissionStatus("ALL ROW CHECKPOINTS COMPLETE · Returning to parking");
           } else {
             missionPhase = "moving";
-            updateMissionStatus("MOVING TO NEXT ROW END · Checking only the first and last plants");
+            updateMissionStatus("PROBES RETRACTED · Moving to the next row's first/last plant checkpoint");
           }
         }
       } else if (missionPhase === "watering" && systemRunningRef.current) {
@@ -619,15 +628,12 @@ export default function Home() {
           particle.position.z = -12 + ((offset * 3 + wateringElapsed * 3.2) % 24);
           particle.scale.setScalar(0.8 + 0.25 * Math.sin(wateringElapsed * 7 + offset));
         });
-        if (wateringElapsed >= 10) {
-          soilProbes.forEach((probe) => { probe.position.y = 0.24; });
+        if (wateringElapsed >= 5) {
           valveOn.fill(false); pumpRunning = false;
           flowParticles.forEach((particle) => { particle.visible = false; });
-          missionPhase = "returning";
-          waypoint = 0;
-          roverStopped = false;
+          missionPhase = "retracting";
           phaseTime = 0;
-          updateMissionStatus("IRRIGATION COMPLETE · Rover returning to the parking bay along the marked route");
+          updateMissionStatus("ZONE IRRIGATION COMPLETE · Valve closed · retracting probes before the next checkpoint");
         }
       } else if (missionPhase === "returning" && systemRunningRef.current) {
         const target = returnRoute[waypoint];
