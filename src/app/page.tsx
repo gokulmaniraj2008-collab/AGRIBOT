@@ -391,13 +391,13 @@ export default function Home() {
     // Two short retractable soil-probe assemblies, one on each side.
     const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
     const soilProbes: THREE.Mesh[] = [];
-    for (const x of [-1.48, 1.48]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.07, 0.07), chassisMaterial);
+    for (const x of [-1.0, 1.0]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.07, 0.07), chassisMaterial);
       arm.position.set(x * 0.5, 0.5, -0.48);
       rover.add(arm);
-      const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.42, 12), probeMaterial);
-      // Probe tips reach soil beside the stems, not through the plants.
-      probe.position.set(x, 0.24, -0.85);
+      const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.32, 12), probeMaterial);
+      // Probe tips reach the soil 60 cm away from each plant stem.
+      probe.position.set(x, 0.205, -0.85);
       probe.castShadow = true;
       rover.add(probe);
       soilProbes.push(probe);
@@ -603,7 +603,8 @@ export default function Home() {
         }
       } else if (missionPhase === "lowering" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.35, 1);
-        soilProbes.forEach((probe) => { probe.position.y = 0.24 - 0.42 * t; });
+        // 7 cm actuator travel places the 32 cm probe tip 5 cm below soil level.
+        soilProbes.forEach((probe) => { probe.position.y = 0.205 - 0.07 * t; });
         if (t >= 1) { missionPhase = "monitoring"; phaseTime = 0; }
       } else if (missionPhase === "monitoring" && systemRunningRef.current) {
         leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18 + waypoint));
@@ -631,9 +632,9 @@ export default function Home() {
         }
       } else if (missionPhase === "retracting" && systemRunningRef.current) {
         const t = Math.min(phaseTime / 0.3, 1);
-        soilProbes.forEach((probe) => { probe.position.y = -0.18 + 0.42 * t; });
+        soilProbes.forEach((probe) => { probe.position.y = 0.135 + 0.07 * t; });
         if (t >= 1) {
-          soilProbes.forEach((probe) => { probe.position.y = 0.24; });
+          soilProbes.forEach((probe) => { probe.position.y = 0.205; });
           waypoint += 1; phaseTime = 0;
           if (waypoint >= entryRoute.length) {
             roverStopped = false;
