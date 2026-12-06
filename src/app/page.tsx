@@ -250,13 +250,13 @@ export default function Home() {
     const teeMaterial = new THREE.MeshStandardMaterial({ color: "#174f70", metalness: 0.5, roughness: 0.32 });
     const sensorMaterial = new THREE.MeshStandardMaterial({ color: "#e4b84c", metalness: 0.25, roughness: 0.4 });
     branchXs.forEach((x) => {
-      addPipe(new THREE.Vector3(x, 0.55, 9.0), new THREE.Vector3(x, 0.55, 8.15), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, 8.7), new THREE.Vector3(x, 0.72, 8.15), 0.085);
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
-      tee.position.set(x, 0.55, 9.0);
+      tee.position.set(x, 0.72, 8.7);
       tee.castShadow = true;
       scene.add(tee);
       const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.72, 9.0);
+      sensorNode.position.set(x, 0.89, 8.7);
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
