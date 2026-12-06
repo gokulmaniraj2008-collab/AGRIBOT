@@ -1001,7 +1001,7 @@ export default function Home() {
           <h1>Precision farming, in 3D</h1>
           <span>A living digital twin of a sensor-guided irrigation field.</span>
         </div>
-        <a href="/editor" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit Everything</a>
+        <a href="/edit" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit Everything</a>
       </header>
       <section className="field-stage" aria-label="Interactive 3D agricultural field">
         <div ref={host} className="three-host" />
