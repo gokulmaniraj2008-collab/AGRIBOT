@@ -66,7 +66,7 @@ export default function Home() {
     soilTexture.repeat.set(5, 5); soilTexture.colorSpace = THREE.SRGBColorSpace;
 
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(21, 0.45, 35),
+      new THREE.BoxGeometry(21, 0.45, 39),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b18a64", roughness: 1 })
     );
     ground.position.y = -0.24;
@@ -74,7 +74,7 @@ export default function Home() {
     scene.add(ground);
 
     const topSoil = new THREE.Mesh(
-      new THREE.BoxGeometry(20.6, 0.08, 34.6),
+      new THREE.BoxGeometry(20.6, 0.08, 38.6),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#c39a70", roughness: 1 })
     );
     topSoil.position.y = 0.025;
@@ -285,6 +285,21 @@ export default function Home() {
     routeLine.computeLineDistances();
     scene.add(routeLine);
 
+    // Dedicated return lane: a separate outer path from field-end back to parking.
+    const returnRoutePoints = [
+      new THREE.Vector3(3.2, 0.19, -15.0),
+      new THREE.Vector3(8.35, 0.19, -15.0),
+      new THREE.Vector3(8.35, 0.19, 18.0),
+      new THREE.Vector3(-8.15, 0.19, 18.0),
+      new THREE.Vector3(-8.15, 0.19, 6.2)
+    ];
+    const returnRouteLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(returnRoutePoints),
+      new THREE.LineDashedMaterial({ color: "#35a7d8", dashSize: 0.5, gapSize: 0.28, linewidth: 2 })
+    );
+    returnRouteLine.computeLineDistances();
+    scene.add(returnRouteLine);
+
     // Arrows show alternating directions through the three aisles.
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
     const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right") => {
@@ -471,7 +486,15 @@ export default function Home() {
       new THREE.Vector3(3.2, 0.02, 15.0),
       new THREE.Vector3(3.2, 0.02, -15.0)
     ];
-    const trip = [...outboundTrip, ...outboundTrip.slice(0, -1).reverse()];
+    // Return on a dedicated outer lane instead of reversing through crop aisles.
+    const returnTrip = [
+      new THREE.Vector3(3.2, 0.02, -15.0),
+      new THREE.Vector3(8.35, 0.02, -15.0),
+      new THREE.Vector3(8.35, 0.02, 18.0),
+      new THREE.Vector3(-8.15, 0.02, 18.0),
+      new THREE.Vector3(-8.15, 0.02, 6.2)
+    ];
+    const trip = [...outboundTrip, ...returnTrip.slice(1)];
     let waypoint = 1;
     let roverPause = 2.0;
     const roverSpeed = 1.1;
