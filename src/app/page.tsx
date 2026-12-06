@@ -424,10 +424,32 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       new THREE.Vector3(-3.2, 0.18, -12.0)
     ];
     const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
+    try {
+      const savedRoute = JSON.parse(localStorage.getItem("agribot-live-3d-route") || "null") as Array<{x:number;y:number;z:number}> | null;
+      if (savedRoute && savedRoute.length === routePoints.length) savedRoute.forEach((p, i) => routePoints[i].set(p.x, p.y, p.z));
+    } catch {}
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(routeGeometry, new THREE.LineDashedMaterial({ color: "#f2c94c", dashSize: 0.42, gapSize: 0.24 }));
     routeLine.computeLineDistances();
     scene.add(routeLine);
+    const routeHandles: THREE.Mesh[] = [];
+    const routeHandleMaterial = new THREE.MeshStandardMaterial({color:"#fff2a8",emissive:"#d49b16",emissiveIntensity:0.5,roughness:0.35});
+    routePoints.forEach((point, index) => {
+      const handle = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), routeHandleMaterial);
+      handle.name = "ROUTE_POINT_" + index;
+      handle.position.set(point.x, 0.42, point.z);
+      handle.visible = editorOnly;
+      scene.add(handle);
+      routeHandles.push(handle);
+    });
+    const refreshRoute = () => {
+      routeGeometry.setFromPoints(routePoints);
+      routeLine.computeLineDistances();
+      routePoints.forEach((point, index) => routeHandles[index].position.set(point.x, 0.42, point.z));
+    };
+    const saveRoute = () => {
+      try { localStorage.setItem("agribot-live-3d-route", JSON.stringify(routePoints.map(p => ({x:p.x,y:p.y,z:p.z})))); } catch {}
+    };
     const arrowMaterial = new THREE.MeshStandardMaterial({ color: "#f2c94c", roughness: 0.65 });
     const addRouteArrow = (x: number, z: number, direction: "down" | "up" | "right" | "left") => {
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), arrowMaterial);
@@ -641,6 +663,7 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const dragOffset = new THREE.Vector3();
     let draggingObject = false;
+    let draggingRouteIndex: number | null = null;
     const getGroundPoint = (event: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       editPointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
@@ -657,11 +680,23 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       const hit = hits.find(h => {
         let root: THREE.Object3D = h.object;
         while (root.parent && root.parent !== scene) root = root.parent;
+        if (root.name.startsWith("ROUTE_POINT_")) return true;
         return root !== ground && root !== topSoil && root !== routeLine;
       });
       if (!hit) return;
       let root: THREE.Object3D = hit.object;
       while (root.parent && root.parent !== scene) root = root.parent;
+      if (root.name.startsWith("ROUTE_POINT_")) {
+        draggingRouteIndex = Number(root.name.slice("ROUTE_POINT_".length));
+        setSelected3D("Rover route - waypoint " + (draggingRouteIndex + 1));
+        const p = getGroundPoint(event);
+        if (p) dragOffset.copy(routePoints[draggingRouteIndex]).sub(p);
+        draggingObject = true;
+        controls.enabled = false;
+        renderer.domElement.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        return;
+      }
       if (root === ground || root === topSoil || root === routeLine) return;
       selectedObject.current = root;
       setSelected3D(root.name || root.type);
@@ -673,9 +708,16 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       event.preventDefault();
     };
     const onEditPointerMove = (event: PointerEvent) => {
-      if (!editModeRef.current || !draggingObject || !selectedObject.current) return;
+      if (!editModeRef.current || !draggingObject) return;
       const p = getGroundPoint(event);
       if (!p) return;
+      if (draggingRouteIndex !== null) {
+        routePoints[draggingRouteIndex].x = THREE.MathUtils.clamp(p.x + dragOffset.x, -11.5, 11.5);
+        routePoints[draggingRouteIndex].z = THREE.MathUtils.clamp(p.z + dragOffset.z, -18, 18);
+        refreshRoute();
+        return;
+      }
+      if (!selectedObject.current) return;
       selectedObject.current.position.x = THREE.MathUtils.clamp(p.x + dragOffset.x, -11.5, 11.5);
       selectedObject.current.position.z = THREE.MathUtils.clamp(p.z + dragOffset.z, -18, 18);
     };
@@ -683,6 +725,11 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
       if (!draggingObject) return;
       draggingObject = false;
       controls.enabled = !draggingObject;
+      if (draggingRouteIndex !== null) {
+        saveRoute();
+        draggingRouteIndex = null;
+        return;
+      }
       if (selectedObject.current) {
         const o = selectedObject.current;
         try {
@@ -1020,9 +1067,9 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         <div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
             <button onClick={()=>setEditMode(v=>!v)} style={{border:0,borderRadius:9,padding:"10px 13px",background:editMode?"#285b3a":"#e5eee0",color:editMode?"#fff":"#285b3a",fontWeight:800,fontSize:11}}>{editMode?"Object editing: ON":"Object editing: OFF · Orbit view"}</button>
-            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset 3D layout</button>
+            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset layout + route</button>
           </div>
-          <p style={{fontSize:11,color:"#617663",lineHeight:1.6,margin:"0 0 6px"}}>{editMode?"Tap an object, then drag it across the field. Switch editing OFF to orbit and inspect the scene.":"Orbit and zoom the 3D field; switch object editing ON to reposition an object."}</p>
+          <p style={{fontSize:11,color:"#617663",lineHeight:1.6,margin:"0 0 6px"}}>{editMode?"Drag a glowing yellow route waypoint to redraw the rover path, or tap and drag field objects. Switch editing OFF to orbit the scene.":"Orbit and zoom the 3D field; switch object editing ON to edit objects and rover route waypoints."}</p>
           <p style={{fontSize:10,color:"#819180",margin:0}}>Changes save in this browser and also appear on the main 3D field on this device.</p>
         </div>
         <div style={{border:"1px solid #dce6d8",borderRadius:12,padding:12,background:"#fff"}}>
