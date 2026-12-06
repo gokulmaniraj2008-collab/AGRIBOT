@@ -1001,18 +1001,10 @@ export default function Home() {
           <h1>Precision farming, in 3D</h1>
           <span>A living digital twin of a sensor-guided irrigation field.</span>
         </div>
-        <a href="/editor" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit field</a>
+        <a href="/editor" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",padding:"11px 16px",borderRadius:10,background:"#285b3a",color:"#fff",fontSize:11,fontWeight:800,textDecoration:"none",whiteSpace:"nowrap",boxShadow:"0 5px 14px rgba(40,91,58,.16)"}}>✎ Edit Everything</a>
       </header>
       <section className="field-stage" aria-label="Interactive 3D agricultural field">
         <div ref={host} className="three-host" />
-        <div style={{position:"absolute",zIndex:5,top:12,left:12,right:12,display:"flex",gap:7,alignItems:"center",flexWrap:"wrap",pointerEvents:"none"}}>
-          <button onClick={()=>setEditMode(v=>!v)} style={{pointerEvents:"auto",border:0,borderRadius:9,padding:"10px 13px",fontWeight:800,fontSize:11,background:editMode?"#d58a21":"#285b3a",color:"#fff",boxShadow:"0 4px 14px #203b2830"}}>{editMode?"✓ Finish editing":"✎ Edit 3D field"}</button>
-          {editMode&&<><span style={{pointerEvents:"auto",background:"#fff",borderRadius:8,padding:"9px 11px",fontSize:10,fontWeight:700,color:"#285b3a"}}>Drag any object · {selected3D}</span>
-          <button onClick={()=>{if(selectedObject.current)selectedObject.current.rotation.y+=Math.PI/12}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>↻ Rotate</button>
-          <button onClick={()=>{if(selectedObject.current)selectedObject.current.scale.multiplyScalar(1.1)}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>＋ Size</button>
-          <button onClick={()=>{if(selectedObject.current)selectedObject.current.scale.multiplyScalar(.9)}} style={{pointerEvents:"auto",border:0,borderRadius:8,padding:"9px 11px",background:"#fff",color:"#285b3a",fontWeight:800}}>− Size</button></>}
-        </div>
-
         <div className="scene-hud" aria-label="Field simulation details">
           <div className="scene-live"><i /> LIVE FIELD SIMULATION</div>
           <div className="scene-stats">
