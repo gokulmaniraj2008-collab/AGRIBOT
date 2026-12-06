@@ -952,7 +952,7 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         wirelessSignal.geometry.setFromPoints([rover.position.clone().add(new THREE.Vector3(0, 1.5, 0)), new THREE.Vector3(-9.45, 1.0, 8.1)]);
         wirelessSignal.computeLineDistances();
       }
-      controls.enabled = !editModeRef.current;
+      controls.enabled = !draggingObject;
       controls.update();
       renderer.render(scene, camera);
       if (previewRenderer) previewRenderer.render(scene, roverCamera);
