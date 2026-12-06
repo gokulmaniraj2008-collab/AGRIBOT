@@ -272,13 +272,13 @@ export default function Home() {
     // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
       new THREE.Vector3(-8.9, 0.18, -7.0),
-      new THREE.Vector3(-8.9, 0.18, -15.0),
-      new THREE.Vector3(-3.2, 0.18, -15.0),
-      new THREE.Vector3(-3.2, 0.18, 15.0),
-      new THREE.Vector3(0, 0.18, 15.0),
-      new THREE.Vector3(0, 0.18, -15.0),
-      new THREE.Vector3(3.2, 0.18, -15.0),
-      new THREE.Vector3(3.2, 0.18, 15.0)
+      new THREE.Vector3(-8.9, 0.18, -16.0),
+      new THREE.Vector3(-3.2, 0.18, -16.0),
+      new THREE.Vector3(-3.2, 0.18, 16.0),
+      new THREE.Vector3(0, 0.18, 16.0),
+      new THREE.Vector3(0, 0.18, -16.0),
+      new THREE.Vector3(3.2, 0.18, -16.0),
+      new THREE.Vector3(3.2, 0.18, 16.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -290,8 +290,8 @@ export default function Home() {
 
     // Dedicated return lane: a separate outer path from field-end back to parking.
     const returnRoutePoints = [
-      new THREE.Vector3(3.2, 0.19, 15.0),
-      new THREE.Vector3(8.35, 0.19, 15.0),
+      new THREE.Vector3(3.2, 0.19, 16.0),
+      new THREE.Vector3(8.35, 0.19, 16.0),
       new THREE.Vector3(8.35, 0.19, -18.0),
       new THREE.Vector3(-11.5, 0.19, -18.0),
       new THREE.Vector3(-11.5, 0.19, -9.5),
@@ -322,8 +322,8 @@ export default function Home() {
     for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(-3.2, z, "up");
     for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(0, z, "down");
     for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(3.2, z, "up");
-    addRouteArrow(-1.6, 12.5, "right");
-    addRouteArrow(1.6, -12.5, "right");
+    addRouteArrow(-1.6, 16.0, "right");
+    addRouteArrow(1.6, -16.0, "right");
     // Blue arrows trace the mirrored outside return lane back to parking.
     for (const z of [9.5, 2.5, -4.5, -11.5]) addRouteArrow(8.35, z, "down", returnArrowMaterial);
     for (const x of [5.8, 0.5, -5.0, -9.5]) addRouteArrow(x, -18.0, "left", returnArrowMaterial);
@@ -492,13 +492,13 @@ export default function Home() {
     // the same route back to the parking bay before repeating.
     const outboundTrip = [
       new THREE.Vector3(-8.9, 0.02, -7.0),
-      new THREE.Vector3(-8.9, 0.02, -15.0),
-      new THREE.Vector3(-3.2, 0.02, -15.0),
-      new THREE.Vector3(-3.2, 0.02, 15.0),
-      new THREE.Vector3(0, 0.02, 15.0),
-      new THREE.Vector3(0, 0.02, -15.0),
-      new THREE.Vector3(3.2, 0.02, -15.0),
-      new THREE.Vector3(3.2, 0.02, 15.0)
+      new THREE.Vector3(-8.9, 0.02, -16.0),
+      new THREE.Vector3(-3.2, 0.02, -16.0),
+      new THREE.Vector3(-3.2, 0.02, 16.0),
+      new THREE.Vector3(0, 0.02, 16.0),
+      new THREE.Vector3(0, 0.02, -16.0),
+      new THREE.Vector3(3.2, 0.02, -16.0),
+      new THREE.Vector3(3.2, 0.02, 16.0)
     ];
     // Return on a dedicated outer lane instead of reversing through crop aisles.
     const returnTrip = [
