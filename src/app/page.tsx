@@ -269,16 +269,20 @@ export default function Home() {
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
-    // Mirrored serpentine route: rover enters from the right-side parking bay.
+    // Forward entry street, then a four-lane right-angle zigzag through the crop field.
     const routePoints = [
       new THREE.Vector3(8.9, 0.18, -7.0),
       new THREE.Vector3(8.9, 0.18, -16.0),
-      new THREE.Vector3(3.2, 0.18, -16.0),
+      new THREE.Vector3(6.4, 0.18, -16.0),
+      new THREE.Vector3(6.4, 0.18, 16.0),
       new THREE.Vector3(3.2, 0.18, 16.0),
-      new THREE.Vector3(0, 0.18, 16.0),
+      new THREE.Vector3(3.2, 0.18, -16.0),
       new THREE.Vector3(0, 0.18, -16.0),
+      new THREE.Vector3(0, 0.18, 16.0),
+      new THREE.Vector3(-3.2, 0.18, 16.0),
       new THREE.Vector3(-3.2, 0.18, -16.0),
-      new THREE.Vector3(-3.2, 0.18, 16.0)
+      new THREE.Vector3(-6.4, 0.18, -16.0),
+      new THREE.Vector3(-6.4, 0.18, 16.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -288,9 +292,9 @@ export default function Home() {
     routeLine.computeLineDistances();
     scene.add(routeLine);
 
-    // Dedicated outer return lane mirrors the entry side and leads back to right parking.
+    // Separate outside return street takes the rover back to the right-side parking bay.
     const returnRoutePoints = [
-      new THREE.Vector3(-3.2, 0.19, 16.0),
+      new THREE.Vector3(-6.4, 0.19, 16.0),
       new THREE.Vector3(-8.35, 0.19, 16.0),
       new THREE.Vector3(-8.35, 0.19, -18.0),
       new THREE.Vector3(11.5, 0.19, -18.0),
@@ -318,13 +322,16 @@ export default function Home() {
       arrow.castShadow = true;
       scene.add(arrow);
     };
-    // Direction markers follow the mirrored right-entry serpentine route.
-    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(3.2, z, "up");
-    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(0, z, "down");
-    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(-3.2, z, "up");
-    addRouteArrow(1.6, 16.0, "left");
-    addRouteArrow(-1.6, -16.0, "left");
-    // Blue arrows follow the separate outer return lane to right-side parking.
+    // Yellow arrows show the forward entry and alternating straight crop-lane passes.
+    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(6.4, z, "up");
+    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(3.2, z, "down");
+    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(0, z, "up");
+    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(-3.2, z, "down");
+    addRouteArrow(7.7, -16.0, "left");
+    addRouteArrow(4.8, 16.0, "left");
+    addRouteArrow(1.6, -16.0, "left");
+    addRouteArrow(-1.6, 16.0, "left");
+    // Blue arrows follow the separate outside return street to right-side parking.
     for (const z of [9.5, 2.5, -4.5, -11.5]) addRouteArrow(-8.35, z, "down", returnArrowMaterial);
     for (const x of [-5.8, -0.5, 5.0, 9.5]) addRouteArrow(x, -18.0, "right", returnArrowMaterial);
     for (const z of [-15.5, -12.0]) addRouteArrow(11.5, z, "up", returnArrowMaterial);
@@ -488,21 +495,24 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    // Follow the sketched serpentine path to the far-end finish, then retrace
-    // the same route back to the parking bay before repeating.
+    // Move forward from parking, turn into each lane, and drive straight through all four rows.
     const outboundTrip = [
       new THREE.Vector3(8.9, 0.02, -7.0),
       new THREE.Vector3(8.9, 0.02, -16.0),
-      new THREE.Vector3(3.2, 0.02, -16.0),
+      new THREE.Vector3(6.4, 0.02, -16.0),
+      new THREE.Vector3(6.4, 0.02, 16.0),
       new THREE.Vector3(3.2, 0.02, 16.0),
-      new THREE.Vector3(0, 0.02, 16.0),
+      new THREE.Vector3(3.2, 0.02, -16.0),
       new THREE.Vector3(0, 0.02, -16.0),
+      new THREE.Vector3(0, 0.02, 16.0),
+      new THREE.Vector3(-3.2, 0.02, 16.0),
       new THREE.Vector3(-3.2, 0.02, -16.0),
-      new THREE.Vector3(-3.2, 0.02, 16.0)
+      new THREE.Vector3(-6.4, 0.02, -16.0),
+      new THREE.Vector3(-6.4, 0.02, 16.0)
     ];
     // Return on a dedicated outer lane instead of reversing through crop aisles.
     const returnTrip = [
-      new THREE.Vector3(-3.2, 0.02, 16.0),
+      new THREE.Vector3(-6.4, 0.02, 16.0),
       new THREE.Vector3(-8.35, 0.02, 16.0),
       new THREE.Vector3(-8.35, 0.02, -18.0),
       new THREE.Vector3(11.5, 0.02, -18.0),
