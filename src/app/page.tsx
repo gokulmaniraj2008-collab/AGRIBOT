@@ -66,7 +66,7 @@ export default function Home() {
     soilTexture.repeat.set(5, 5); soilTexture.colorSpace = THREE.SRGBColorSpace;
 
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(21, 0.45, 29),
+      new THREE.BoxGeometry(21, 0.45, 35),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b18a64", roughness: 1 })
     );
     ground.position.y = -0.24;
@@ -74,7 +74,7 @@ export default function Home() {
     scene.add(ground);
 
     const topSoil = new THREE.Mesh(
-      new THREE.BoxGeometry(20.6, 0.08, 28.6),
+      new THREE.BoxGeometry(20.6, 0.08, 34.6),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#c39a70", roughness: 1 })
     );
     topSoil.position.y = 0.025;
@@ -241,9 +241,9 @@ export default function Home() {
     addPipe(new THREE.Vector3(-7.15, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -5.25), 0.105);
     addPipe(new THREE.Vector3(-7.15, 0.62, -5.25), new THREE.Vector3(-6.45, 0.62, -4.7), 0.105);
     // Pump discharge connects to the field-side main header.
-    addPipe(new THREE.Vector3(-6.45, 0.72, -4.7), new THREE.Vector3(-8.15, 0.72, -4.7), 0.105);
-    addPipe(new THREE.Vector3(-8.15, 0.72, -4.7), new THREE.Vector3(-8.15, 0.72, 14.0), 0.12);
-    addPipe(new THREE.Vector3(-8.15, 0.72, 14.0), new THREE.Vector3(4.8, 0.72, 14.0), 0.13);
+    addPipe(new THREE.Vector3(-6.45, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, -4.7), 0.105);
+    addPipe(new THREE.Vector3(-6.2, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, 15.0), 0.12);
+    addPipe(new THREE.Vector3(-6.2, 0.72, 15.0), new THREE.Vector3(4.8, 0.72, 15.0), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
@@ -253,29 +253,29 @@ export default function Home() {
       // Feed each row from the header, then run a blue irrigation lateral
       // alongside the plants from the first plant (z=7.5) to the last (z=-7.5).
       const lateralX = x + 0.55;
-      addPipe(new THREE.Vector3(x, 0.72, 14.0), new THREE.Vector3(x, 0.72, 12.5), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, 15.0), new THREE.Vector3(x, 0.72, 12.5), 0.085);
       addPipe(new THREE.Vector3(x, 0.72, 12.5), new THREE.Vector3(lateralX, 0.34, 12.0), 0.065);
       addPipe(new THREE.Vector3(lateralX, 0.34, 12.0), new THREE.Vector3(lateralX, 0.34, -12.0), 0.055);
 
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
-      tee.position.set(x, 0.72, 14.0);
+      tee.position.set(x, 0.72, 15.0);
       tee.castShadow = true;
       scene.add(tee);
       const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.89, 14.0);
+      sensorNode.position.set(x, 0.89, 15.0);
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
     // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
       new THREE.Vector3(-8.15, 0.18, 6.2),
-      new THREE.Vector3(-8.15, 0.18, 14.0),
-      new THREE.Vector3(-3.2, 0.18, 14.0),
-      new THREE.Vector3(-3.2, 0.18, -12.5),
-      new THREE.Vector3(0, 0.18, -12.5),
-      new THREE.Vector3(0, 0.18, 12.5),
-      new THREE.Vector3(3.2, 0.18, 12.5),
-      new THREE.Vector3(3.2, 0.18, -12.5)
+      new THREE.Vector3(-8.15, 0.18, 15.0),
+      new THREE.Vector3(-3.2, 0.18, 15.0),
+      new THREE.Vector3(-3.2, 0.18, -15.0),
+      new THREE.Vector3(0, 0.18, -15.0),
+      new THREE.Vector3(0, 0.18, 15.0),
+      new THREE.Vector3(3.2, 0.18, 15.0),
+      new THREE.Vector3(3.2, 0.18, -15.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -353,9 +353,9 @@ export default function Home() {
 
     // Two short retractable soil-probe assemblies, one on each side.
     const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
-    for (const x of [-0.58, 0.58]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.07), chassisMaterial);
-      arm.position.set(x * 0.72, 0.5, -0.12);
+    for (const x of [-0.42, 0.42]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.07), chassisMaterial);
+      arm.position.set(x * 0.78, 0.5, -0.12);
       rover.add(arm);
       const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.42, 12), probeMaterial);
       probe.position.set(x, 0.24, -0.12);
@@ -440,7 +440,7 @@ export default function Home() {
 
     // Natural field edge.
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#668b4e", roughness: 1 });
-    for (const z of [-14.15, 14.15]) {
+    for (const z of [-17.15, 17.15]) {
       const edge = new THREE.Mesh(new THREE.BoxGeometry(15, 0.12, 0.28), edgeMaterial);
       edge.position.set(0, 0.12, z);
       scene.add(edge);
@@ -463,18 +463,18 @@ export default function Home() {
     // the same route back to the parking bay before repeating.
     const outboundTrip = [
       new THREE.Vector3(-8.15, 0.02, 6.2),
-      new THREE.Vector3(-8.15, 0.02, 14.0),
-      new THREE.Vector3(-3.2, 0.02, 14.0),
-      new THREE.Vector3(-3.2, 0.02, -12.5),
-      new THREE.Vector3(0, 0.02, -12.5),
-      new THREE.Vector3(0, 0.02, 12.5),
-      new THREE.Vector3(3.2, 0.02, 12.5),
-      new THREE.Vector3(3.2, 0.02, -12.5)
+      new THREE.Vector3(-8.15, 0.02, 15.0),
+      new THREE.Vector3(-3.2, 0.02, 15.0),
+      new THREE.Vector3(-3.2, 0.02, -15.0),
+      new THREE.Vector3(0, 0.02, -15.0),
+      new THREE.Vector3(0, 0.02, 15.0),
+      new THREE.Vector3(3.2, 0.02, 15.0),
+      new THREE.Vector3(3.2, 0.02, -15.0)
     ];
     const trip = [...outboundTrip, ...outboundTrip.slice(0, -1).reverse()];
     let waypoint = 1;
     let roverPause = 2.0;
-    const roverSpeed = 1.35;
+    const roverSpeed = 1.1;
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
