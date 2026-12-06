@@ -656,7 +656,7 @@ export default function Home() {
       const hit = hits.find(h => {
         let root: THREE.Object3D = h.object;
         while (root.parent && root.parent !== scene) root = root.parent;
-        return root !== ground && root !== topSoil && root !== routeLine && root !== edgeMaterial;
+        return root !== ground && root !== topSoil && root !== routeLine;
       });
       if (!hit) return;
       let root: THREE.Object3D = hit.object;
@@ -801,7 +801,7 @@ export default function Home() {
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
-      if (systemRunningRef.current) phaseTime += delta;
+      if (systemRunningRef.current && !editModeRef.current) phaseTime += delta;
       if (!systemRunningRef.current) {
         pumpRunning = false; valveOn.fill(false);
         flowParticles.forEach(({ mesh }) => { mesh.visible = false; });
@@ -951,6 +951,7 @@ export default function Home() {
         wirelessSignal.geometry.setFromPoints([rover.position.clone().add(new THREE.Vector3(0, 1.5, 0)), new THREE.Vector3(-9.45, 1.0, 8.1)]);
         wirelessSignal.computeLineDistances();
       }
+      controls.enabled = !editModeRef.current;
       controls.update();
       renderer.render(scene, camera);
       if (previewRenderer) previewRenderer.render(scene, roverCamera);
