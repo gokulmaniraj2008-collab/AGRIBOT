@@ -155,7 +155,7 @@ export default function Home() {
       new THREE.BoxGeometry(4.8, 0.18, 6.2),
       new THREE.MeshStandardMaterial({ color: "#b9b9ad", roughness: 0.95 })
     );
-    utilityPad.position.set(-8.15, 0.12, -5.9);
+    utilityPad.position.set(-8.15, 0.12, 7.2);
     utilityPad.receiveShadow = true;
     utilityPad.castShadow = true;
     scene.add(utilityPad);
@@ -190,7 +190,7 @@ export default function Home() {
     );
     tankLid.position.y = 2.55;
     tank.add(tankLid);
-    tank.position.set(-8.9, 0.22, -7.0);
+    tank.position.set(-8.15, 0.22, 6.2);
     scene.add(tank);
 
     // Motor pump on a small base beside the tank.
@@ -223,7 +223,7 @@ export default function Home() {
     pumpHead.position.set(0.63, 0.52, 0);
     pumpHead.castShadow = true;
     pump.add(pumpHead);
-    pump.position.set(-7.15, 0.22, -4.7);
+    pump.position.set(-7.15, 0.22, 8.5);
     scene.add(pump);
 
     // Blue pipeline: tank outlet -> motor pump -> field-side distribution line.
@@ -240,13 +240,13 @@ export default function Home() {
       scene.add(pipe);
     };
     // Suction pipe visibly leaves the tank's lower side and reaches the pump inlet.
-    addPipe(new THREE.Vector3(-8.12, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -7.0), 0.105);
-    addPipe(new THREE.Vector3(-7.15, 0.62, -7.0), new THREE.Vector3(-7.15, 0.62, -5.25), 0.105);
-    addPipe(new THREE.Vector3(-7.15, 0.62, -5.25), new THREE.Vector3(-7.85, 0.62, -4.7), 0.105);
+    addPipe(new THREE.Vector3(-7.37, 0.62, 6.2), new THREE.Vector3(-7.15, 0.62, 6.2), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, 6.2), new THREE.Vector3(-7.15, 0.62, 7.95), 0.105);
+    addPipe(new THREE.Vector3(-7.15, 0.62, 7.95), new THREE.Vector3(-7.85, 0.62, 8.5), 0.105);
     // Pump discharge connects to the field-side main header.
-    addPipe(new THREE.Vector3(-6.52, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, -4.7), 0.105);
-    addPipe(new THREE.Vector3(-6.2, 0.72, -4.7), new THREE.Vector3(-6.2, 0.72, 15.0), 0.12);
-    addPipe(new THREE.Vector3(-6.2, 0.72, 15.0), new THREE.Vector3(5.3, 0.72, 15.0), 0.13);
+    addPipe(new THREE.Vector3(-6.52, 0.72, 8.5), new THREE.Vector3(-6.2, 0.72, 8.5), 0.105);
+    addPipe(new THREE.Vector3(-6.2, 0.72, 8.5), new THREE.Vector3(-6.2, 0.72, -15.0), 0.12);
+    addPipe(new THREE.Vector3(-6.2, 0.72, -15.0), new THREE.Vector3(5.3, 0.72, -15.0), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
@@ -256,29 +256,29 @@ export default function Home() {
       // Feed each row from the header, then run a blue irrigation lateral
       // alongside the plants from the first plant (z=7.5) to the last (z=-7.5).
       const lateralX = x + 0.55;
-      addPipe(new THREE.Vector3(x, 0.72, 15.0), new THREE.Vector3(x, 0.72, 12.5), 0.085);
-      addPipe(new THREE.Vector3(x, 0.72, 12.5), new THREE.Vector3(lateralX, 0.34, 12.0), 0.065);
-      addPipe(new THREE.Vector3(lateralX, 0.34, 12.0), new THREE.Vector3(lateralX, 0.34, -12.0), 0.055);
+      addPipe(new THREE.Vector3(x, 0.72, -15.0), new THREE.Vector3(x, 0.72, -12.5), 0.085);
+      addPipe(new THREE.Vector3(x, 0.72, -12.5), new THREE.Vector3(lateralX, 0.34, -12.0), 0.065);
+      addPipe(new THREE.Vector3(lateralX, 0.34, -12.0), new THREE.Vector3(lateralX, 0.34, 12.0), 0.055);
 
       const tee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), teeMaterial);
-      tee.position.set(x, 0.72, 15.0);
+      tee.position.set(x, 0.72, -15.0);
       tee.castShadow = true;
       scene.add(tee);
       const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.89, 16.3);
+      sensorNode.position.set(x, 0.89, -15.0);
       sensorNode.castShadow = true;
       scene.add(sensorNode);
     });
     // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
-      new THREE.Vector3(-8.15, 0.18, 6.2),
-      new THREE.Vector3(-8.15, 0.18, 15.0),
-      new THREE.Vector3(-3.2, 0.18, 15.0),
+      new THREE.Vector3(-8.9, 0.18, -7.0),
+      new THREE.Vector3(-8.9, 0.18, -15.0),
       new THREE.Vector3(-3.2, 0.18, -15.0),
-      new THREE.Vector3(0, 0.18, -15.0),
+      new THREE.Vector3(-3.2, 0.18, 15.0),
       new THREE.Vector3(0, 0.18, 15.0),
-      new THREE.Vector3(3.2, 0.18, 15.0),
-      new THREE.Vector3(3.2, 0.18, -15.0)
+      new THREE.Vector3(0, 0.18, -15.0),
+      new THREE.Vector3(3.2, 0.18, -15.0),
+      new THREE.Vector3(3.2, 0.18, 15.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -290,13 +290,13 @@ export default function Home() {
 
     // Dedicated return lane: a separate outer path from field-end back to parking.
     const returnRoutePoints = [
-      new THREE.Vector3(3.2, 0.19, -15.0),
-      new THREE.Vector3(8.35, 0.19, -15.0),
-      new THREE.Vector3(8.35, 0.19, 18.0),
-      new THREE.Vector3(-11.5, 0.19, 18.0),
-      new THREE.Vector3(-11.5, 0.19, 9.5),
-      new THREE.Vector3(-8.15, 0.19, 9.5),
-      new THREE.Vector3(-8.15, 0.19, 6.2)
+      new THREE.Vector3(3.2, 0.19, 15.0),
+      new THREE.Vector3(8.35, 0.19, 15.0),
+      new THREE.Vector3(8.35, 0.19, -18.0),
+      new THREE.Vector3(-11.5, 0.19, -18.0),
+      new THREE.Vector3(-11.5, 0.19, -9.5),
+      new THREE.Vector3(-8.9, 0.19, -9.5),
+      new THREE.Vector3(-8.9, 0.19, -7.0)
     ];
     const returnRouteLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(returnRoutePoints),
@@ -318,18 +318,18 @@ export default function Home() {
       arrow.castShadow = true;
       scene.add(arrow);
     };
-    // Crop-aisle zigzag: down, up, down.
-    for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(-3.2, z, "down");
-    for (const z of [-9.5, -4.5, 0.5, 5.5, 10.5]) addRouteArrow(0, z, "up");
-    for (const z of [9.5, 4.5, -0.5, -5.5, -10.5]) addRouteArrow(3.2, z, "down");
-    addRouteArrow(-1.6, -12.5, "right");
-    addRouteArrow(1.6, 12.5, "right");
-    // Blue arrows make the separate outer return lane obvious in the 3D view.
-    for (const z of [-9.5, -2.5, 4.5, 11.5]) addRouteArrow(8.35, z, "up", returnArrowMaterial);
-    for (const x of [5.8, 0.5, -5.0, -9.5]) addRouteArrow(x, 18.0, "left", returnArrowMaterial);
-    for (const z of [15.5, 12.0]) addRouteArrow(-11.5, z, "down", returnArrowMaterial);
-    addRouteArrow(-9.8, 9.5, "right", returnArrowMaterial);
-    addRouteArrow(-8.15, 8.0, "down", returnArrowMaterial);
+    // Mirrored crop-aisle zigzag: up, down, up from the new parking side.
+    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(-3.2, z, "up");
+    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(0, z, "down");
+    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(3.2, z, "up");
+    addRouteArrow(-1.6, 12.5, "right");
+    addRouteArrow(1.6, -12.5, "right");
+    // Blue arrows trace the mirrored outside return lane back to parking.
+    for (const z of [9.5, 2.5, -4.5, -11.5]) addRouteArrow(8.35, z, "down", returnArrowMaterial);
+    for (const x of [5.8, 0.5, -5.0, -9.5]) addRouteArrow(x, -18.0, "left", returnArrowMaterial);
+    for (const z of [-15.5, -12.0]) addRouteArrow(-11.5, z, "up", returnArrowMaterial);
+    addRouteArrow(-10.0, -9.5, "right", returnArrowMaterial);
+    addRouteArrow(-8.9, -8.0, "up", returnArrowMaterial);
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
@@ -393,7 +393,7 @@ export default function Home() {
     }
 
     // Rover starts in its parking bay on the same right-hand service side as the tank.
-    rover.position.set(-8.15, 0.02, 6.2);
+    rover.position.set(-8.9, 0.02, -7.0);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -464,7 +464,7 @@ export default function Home() {
     );
     exitLane.position.set(2.95, 0.22, 0.9);
     parkingBay.add(exitLane);
-    parkingBay.position.set(-8.15, 0, 6.2);
+    parkingBay.position.set(-8.9, 0, -7.0);
     scene.add(parkingBay);
 
     // Natural field edge.
@@ -491,24 +491,24 @@ export default function Home() {
     // Follow the sketched serpentine path to the far-end finish, then retrace
     // the same route back to the parking bay before repeating.
     const outboundTrip = [
-      new THREE.Vector3(-8.15, 0.02, 6.2),
-      new THREE.Vector3(-8.15, 0.02, 15.0),
-      new THREE.Vector3(-3.2, 0.02, 15.0),
+      new THREE.Vector3(-8.9, 0.02, -7.0),
+      new THREE.Vector3(-8.9, 0.02, -15.0),
       new THREE.Vector3(-3.2, 0.02, -15.0),
-      new THREE.Vector3(0, 0.02, -15.0),
+      new THREE.Vector3(-3.2, 0.02, 15.0),
       new THREE.Vector3(0, 0.02, 15.0),
-      new THREE.Vector3(3.2, 0.02, 15.0),
-      new THREE.Vector3(3.2, 0.02, -15.0)
+      new THREE.Vector3(0, 0.02, -15.0),
+      new THREE.Vector3(3.2, 0.02, -15.0),
+      new THREE.Vector3(3.2, 0.02, 15.0)
     ];
     // Return on a dedicated outer lane instead of reversing through crop aisles.
     const returnTrip = [
-      new THREE.Vector3(3.2, 0.02, -15.0),
-      new THREE.Vector3(8.35, 0.02, -15.0),
-      new THREE.Vector3(8.35, 0.02, 18.0),
-      new THREE.Vector3(-11.5, 0.02, 18.0),
-      new THREE.Vector3(-11.5, 0.02, 9.5),
-      new THREE.Vector3(-8.15, 0.02, 9.5),
-      new THREE.Vector3(-8.15, 0.02, 6.2)
+      new THREE.Vector3(3.2, 0.02, 15.0),
+      new THREE.Vector3(8.35, 0.02, 15.0),
+      new THREE.Vector3(8.35, 0.02, -18.0),
+      new THREE.Vector3(-11.5, 0.02, -18.0),
+      new THREE.Vector3(-11.5, 0.02, -9.5),
+      new THREE.Vector3(-8.9, 0.02, -9.5),
+      new THREE.Vector3(-8.9, 0.02, -7.0)
     ];
     const trip = [...outboundTrip, ...returnTrip.slice(1)];
     let waypoint = 1;
