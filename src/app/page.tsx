@@ -971,9 +971,9 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         </div>
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
-      {editorOnly && <section style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(250px,320px)",gap:14,alignItems:"start",padding:"14px",border:"1px solid #d3e0cf",borderRadius:16,background:"#f9fcf6",boxShadow:"0 12px 30px #35533012"}}>
+      {editorOnly && <section className="live-3d-controls" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(250px,320px)",gap:14,alignItems:"start",padding:"14px",border:"1px solid #d3e0cf",borderRadius:16,background:"#f9fcf6",boxShadow:"0 12px 30px #35533012"}}>
         <div>
-          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
+          <div className="live-3d-toolbar" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
             <button onClick={()=>setEditMode(v=>!v)} style={{border:0,borderRadius:9,padding:"10px 13px",background:editMode?"#285b3a":"#e5eee0",color:editMode?"#fff":"#285b3a",fontWeight:800,fontSize:11}}>{editMode?"Object editing: ON":"Object editing: OFF · Orbit view"}</button>
             <button onClick={()=>{localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset Rover Route</button>
             <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset All</button>
