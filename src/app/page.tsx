@@ -808,7 +808,7 @@ export default function Home() {
         updateMissionStatus("SYSTEM PAUSED · Pump OFF · all valves CLOSED · rover held stationary");
       }
 
-      if (missionPhase === "moving" && systemRunningRef.current) {
+      if (missionPhase === "moving" && systemRunningRef.current && !editModeRef.current) {
         const target = entryRoute[waypoint];
         const dx = target.x - rover.position.x, dz = target.z - rover.position.z;
         const distance = Math.hypot(dx, dz), step = Math.min(roverSpeed * delta, distance);
