@@ -303,6 +303,7 @@ export default function Home() {
     rover.add(frontPanel);
 
     // Four chunky wheels with visible hubs.
+    const roverWheels: THREE.Mesh[] = [];
     for (const x of [-0.48, 0.48]) {
       for (const z of [-0.36, 0.36]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 20), wheelMaterial);
@@ -310,6 +311,7 @@ export default function Home() {
         wheel.position.set(x, 0.34, z);
         wheel.castShadow = true;
         rover.add(wheel);
+        roverWheels.push(wheel);
         const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.17, 16), hubMaterial);
         hub.rotation.z = Math.PI / 2;
         hub.position.set(x, 0.34, z);
@@ -343,7 +345,7 @@ export default function Home() {
     }
 
     // Rover waits at the start of the central aisle; its nose faces the route.
-    rover.position.set(0, 0.02, 7.0);
+    rover.position.set(0, 0.02, 8.0);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -437,8 +439,36 @@ export default function Home() {
     observer.observe(mount);
 
     let frame = 0;
+    const clock = new THREE.Clock();
+    let roverDirection = -1;
+    let roverPause = 1.2;
+    const roverSpeed = 1.35;
+    const startZ = 8.0;
+    const endZ = -8.0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.05);
+
+      // Automatic demo cycle: leave start, reach field end, pause, return, pause.
+      if (roverPause > 0) {
+        roverPause = Math.max(0, roverPause - delta);
+      } else {
+        const previousZ = rover.position.z;
+        rover.position.z += roverDirection * roverSpeed * delta;
+        const travelled = Math.abs(rover.position.z - previousZ);
+        roverWheels.forEach((wheel) => { wheel.rotation.x += roverDirection * travelled / 0.22; });
+
+        if (roverDirection < 0 && rover.position.z <= endZ) {
+          rover.position.z = endZ;
+          roverDirection = 1;
+          roverPause = 2.0;
+        } else if (roverDirection > 0 && rover.position.z >= startZ) {
+          rover.position.z = startZ;
+          roverDirection = -1;
+          roverPause = 2.0;
+        }
+      }
+
       controls.update();
       renderer.render(scene, camera);
     };
