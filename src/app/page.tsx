@@ -529,9 +529,11 @@ export default function Home() {
     let waypoint = 0;
     let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
     let phaseTime = 0;
+    // At every checkpoint, both probes can detect dry soil so both
+    // neighboring row zones are irrigated together when both sides need water.
     let leftMoisture = 28;
-    let rightMoisture = 43;
-    const rowMoisture = [28, 43, 28, 43];
+    let rightMoisture = 30;
+    const rowMoisture = [28, 30, 28, 30];
     let pumpRunning = false;
     let roverStopped = false;
     let wateringElapsed = 0;
@@ -610,7 +612,7 @@ export default function Home() {
         if (t >= 1) { missionPhase = "monitoring"; phaseTime = 0; }
       } else if (missionPhase === "monitoring" && systemRunningRef.current) {
         leftMoisture = 28 + Math.round(2 * Math.sin(clock.elapsedTime * 0.18 + waypoint));
-        rightMoisture = 43 + Math.round(2 * Math.sin(clock.elapsedTime * 0.14 + waypoint));
+        rightMoisture = 30 + Math.round(2 * Math.sin(clock.elapsedTime * 0.14 + waypoint));
         const aisleX = rover.position.x;
         const adjacentRows = aisleX > 1.5 ? [2, 3] : aisleX < -1.5 ? [0, 1] : [1, 2];
         rowMoisture[adjacentRows[0]] = leftMoisture;
