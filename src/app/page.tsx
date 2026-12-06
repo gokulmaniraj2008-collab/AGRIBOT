@@ -15,8 +15,8 @@ export default function Home() {
     scene.background = new THREE.Color("#dcebd8");
     scene.fog = new THREE.Fog("#dcebd8", 24, 48);
 
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    camera.position.set(15, 13, 17);
+    const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+    camera.position.set(18, 15, 20);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -30,7 +30,7 @@ export default function Home() {
     mount.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(1.1, 0.6, 0);
+    controls.target.set(1.5, 0.65, 0);
     controls.enableDamping = true;
     controls.minDistance = 8;
     controls.maxDistance = 28;
@@ -108,18 +108,38 @@ export default function Home() {
         stem.castShadow = true;
         plant.add(stem);
 
-        for (let leaf = 0; leaf < 6; leaf++) {
-          const angle = (leaf / 6) * Math.PI * 2 + (i % 2) * 0.2;
-          const length = 0.48 + (leaf % 3) * 0.07;
-          const foliage = new THREE.Mesh(
-            new THREE.SphereGeometry(1, 14, 10),
-            leafMaterials[(leaf + i) % leafMaterials.length]
-          );
-          foliage.scale.set(0.095, 0.055, length * 0.82);
-          foliage.position.set(Math.cos(angle) * 0.24, 0.3 + (leaf % 2) * 0.14, Math.sin(angle) * 0.24);
-          foliage.rotation.z = Math.sin(angle) * 0.18;
-          foliage.rotation.y = -angle;
-          foliage.rotation.x = -0.25;
+        // Natural tapered leaf blades with a gentle curve and raised midrib.
+        for (let leaf = 0; leaf < 8; leaf++) {
+          const angle = (leaf / 8) * Math.PI * 2 + (i % 2) * 0.18;
+          const length = 0.58 + (leaf % 3) * 0.10;
+          const rise = leaf % 2 === 0 ? 0.48 : 0.28;
+          const direction = new THREE.Vector3(Math.cos(angle), rise / length, Math.sin(angle)).normalize();
+          const side = new THREE.Vector3(-Math.sin(angle), 0, Math.cos(angle));
+          const vertices: number[] = [];
+          const indices: number[] = [];
+          const segments = 12, across = 4;
+          for (let a = 0; a <= segments; a++) {
+            const t = a / segments;
+            const width = Math.pow(Math.sin(Math.PI * t), 0.8) * (0.105 + (leaf % 3) * 0.012);
+            const center = new THREE.Vector3(0, 0.12, 0).addScaledVector(direction, length * t);
+            center.y += Math.sin(Math.PI * t) * 0.10;
+            for (let b = 0; b <= across; b++) {
+              const u = (b / across) * 2 - 1;
+              const point = center.clone().addScaledVector(side, width * u);
+              point.y += (1 - Math.abs(u)) * 0.035 * Math.sin(Math.PI * t);
+              vertices.push(point.x, point.y, point.z);
+            }
+          }
+          for (let a = 0; a < segments; a++) for (let b = 0; b < across; b++) {
+            const n = a * (across + 1) + b;
+            indices.push(n, n + across + 1, n + 1, n + 1, n + across + 1, n + across + 2);
+          }
+          const leafGeometry = new THREE.BufferGeometry();
+          leafGeometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+          leafGeometry.setIndex(indices);
+          leafGeometry.computeVertexNormals();
+          const foliage = new THREE.Mesh(leafGeometry, leafMaterials[(leaf + i) % leafMaterials.length]);
+          foliage.material.side = THREE.DoubleSide;
           foliage.castShadow = true;
           plant.add(foliage);
         }
@@ -216,11 +236,14 @@ export default function Home() {
       pipe.castShadow = true;
       scene.add(pipe);
     };
-    // Tank outlet feeds the motor pump, then a main header along the field edge.
-    addPipe(new THREE.Vector3(8.15, 0.55, -5.9), new THREE.Vector3(7.65, 0.55, -4.7), 0.09);
-    addPipe(new THREE.Vector3(7.65, 0.55, -4.7), new THREE.Vector3(7.15, 0.55, -4.7), 0.09);
-    addPipe(new THREE.Vector3(7.15, 0.55, -4.7), new THREE.Vector3(7.15, 0.55, 9.0), 0.12);
-    addPipe(new THREE.Vector3(7.15, 0.55, 9.0), new THREE.Vector3(-4.8, 0.55, 9.0), 0.13);
+    // Suction pipe visibly leaves the tank's lower side and reaches the pump inlet.
+    addPipe(new THREE.Vector3(8.12, 0.62, -7.0), new THREE.Vector3(7.15, 0.62, -7.0), 0.105);
+    addPipe(new THREE.Vector3(7.15, 0.62, -7.0), new THREE.Vector3(7.15, 0.62, -5.25), 0.105);
+    addPipe(new THREE.Vector3(7.15, 0.62, -5.25), new THREE.Vector3(6.45, 0.62, -4.7), 0.105);
+    // Pump discharge connects to the field-side main header.
+    addPipe(new THREE.Vector3(7.86, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, -4.7), 0.105);
+    addPipe(new THREE.Vector3(8.15, 0.72, -4.7), new THREE.Vector3(8.15, 0.72, 8.7), 0.12);
+    addPipe(new THREE.Vector3(8.15, 0.72, 8.7), new THREE.Vector3(-4.8, 0.72, 8.7), 0.13);
 
     // Four branch connections from the main header, one to each crop row.
     const branchXs = [-4.8, -1.6, 1.6, 4.8];
