@@ -279,17 +279,16 @@ export default function Home() {
     // Forward entry street, then a four-lane right-angle zigzag through the crop field.
     const routePoints = [
       new THREE.Vector3(8.9, 0.18, -7.0),
-      new THREE.Vector3(8.9, 0.18, -16.0),
-      new THREE.Vector3(6.4, 0.18, -16.0),
+      new THREE.Vector3(6.4, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, 16.0),
-      new THREE.Vector3(3.2, 0.18, 16.0),
-      new THREE.Vector3(3.2, 0.18, -16.0),
-      new THREE.Vector3(0, 0.18, -16.0),
-      new THREE.Vector3(0, 0.18, 16.0),
-      new THREE.Vector3(-3.2, 0.18, 16.0),
-      new THREE.Vector3(-3.2, 0.18, -16.0),
-      new THREE.Vector3(-6.4, 0.18, -16.0),
-      new THREE.Vector3(-6.4, 0.18, 16.0)
+      new THREE.Vector3(4.8, 0.18, 16.0),
+      new THREE.Vector3(4.8, 0.18, -12.0),
+      new THREE.Vector3(1.6, 0.18, -12.0),
+      new THREE.Vector3(1.6, 0.18, 12.0),
+      new THREE.Vector3(-1.6, 0.18, 12.0),
+      new THREE.Vector3(-1.6, 0.18, -12.0),
+      new THREE.Vector3(-4.8, 0.18, -12.0),
+      new THREE.Vector3(-4.8, 0.18, 16.0)
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -301,12 +300,9 @@ export default function Home() {
 
     // Separate outside return street takes the rover back to the right-side parking bay.
     const returnRoutePoints = [
-      new THREE.Vector3(-6.4, 0.19, 16.0),
-      new THREE.Vector3(-8.35, 0.19, 16.0),
-      new THREE.Vector3(-8.35, 0.19, -18.0),
-      new THREE.Vector3(11.5, 0.19, -18.0),
-      new THREE.Vector3(11.5, 0.19, -9.5),
-      new THREE.Vector3(8.9, 0.19, -9.5),
+      new THREE.Vector3(-4.8, 0.19, 16.0),
+      new THREE.Vector3(10.8, 0.19, 16.0),
+      new THREE.Vector3(10.8, 0.19, -7.0),
       new THREE.Vector3(8.9, 0.19, -7.0)
     ];
     const returnRouteLine = new THREE.Line(
@@ -329,21 +325,20 @@ export default function Home() {
       arrow.castShadow = true;
       scene.add(arrow);
     };
-    // Yellow arrows show the forward entry and alternating straight crop-lane passes.
-    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(6.4, z, "up");
-    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(3.2, z, "down");
-    for (const z of [-10.5, -5.5, -0.5, 4.5, 9.5]) addRouteArrow(0, z, "up");
-    for (const z of [10.5, 5.5, 0.5, -4.5, -9.5]) addRouteArrow(-3.2, z, "down");
-    addRouteArrow(7.7, -16.0, "left");
-    addRouteArrow(4.8, 16.0, "left");
-    addRouteArrow(1.6, -16.0, "left");
-    addRouteArrow(-1.6, 16.0, "left");
-    // Blue arrows follow the separate outside return street to right-side parking.
-    for (const z of [9.5, 2.5, -4.5, -11.5]) addRouteArrow(-8.35, z, "down", returnArrowMaterial);
-    for (const x of [-5.8, -0.5, 5.0, 9.5]) addRouteArrow(x, -18.0, "right", returnArrowMaterial);
-    for (const z of [-15.5, -12.0]) addRouteArrow(11.5, z, "up", returnArrowMaterial);
-    addRouteArrow(10.0, -9.5, "left", returnArrowMaterial);
-    addRouteArrow(8.9, -8.0, "up", returnArrowMaterial);
+    // Yellow arrows show the compact entry and four alternating crop-row passes.
+    for (const z of [-2, 5, 12]) addRouteArrow(6.4, z, "up");
+    for (const z of [8, 0, -8]) addRouteArrow(4.8, z, "down");
+    for (const z of [-8, 0, 8]) addRouteArrow(1.6, z, "up");
+    for (const z of [8, 0, -8]) addRouteArrow(-1.6, z, "down");
+    for (const z of [-8, 0, 8]) addRouteArrow(-4.8, z, "up");
+    addRouteArrow(5.6, 16.0, "left");
+    addRouteArrow(3.2, -12.0, "left");
+    addRouteArrow(0, 12.0, "left");
+    addRouteArrow(-3.2, -12.0, "left");
+    // Blue arrows follow the short outer return lane back to right-side parking.
+    for (const x of [-1, 5, 9]) addRouteArrow(x, 16.0, "right", returnArrowMaterial);
+    for (const z of [10, 3, -4]) addRouteArrow(10.8, z, "down", returnArrowMaterial);
+    addRouteArrow(9.8, -7.0, "left", returnArrowMaterial);
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
@@ -516,26 +511,22 @@ export default function Home() {
     // Move forward from parking, turn into each lane, and drive straight through all four rows.
     const outboundTrip = [
       new THREE.Vector3(8.9, 0.02, -7.0),
-      new THREE.Vector3(8.9, 0.02, -16.0),
-      new THREE.Vector3(6.4, 0.02, -16.0),
+      new THREE.Vector3(6.4, 0.02, -7.0),
       new THREE.Vector3(6.4, 0.02, 16.0),
-      new THREE.Vector3(3.2, 0.02, 16.0),
-      new THREE.Vector3(3.2, 0.02, -16.0),
-      new THREE.Vector3(0, 0.02, -16.0),
-      new THREE.Vector3(0, 0.02, 16.0),
-      new THREE.Vector3(-3.2, 0.02, 16.0),
-      new THREE.Vector3(-3.2, 0.02, -16.0),
-      new THREE.Vector3(-6.4, 0.02, -16.0),
-      new THREE.Vector3(-6.4, 0.02, 16.0)
+      new THREE.Vector3(4.8, 0.02, 16.0),
+      new THREE.Vector3(4.8, 0.02, -12.0),
+      new THREE.Vector3(1.6, 0.02, -12.0),
+      new THREE.Vector3(1.6, 0.02, 12.0),
+      new THREE.Vector3(-1.6, 0.02, 12.0),
+      new THREE.Vector3(-1.6, 0.02, -12.0),
+      new THREE.Vector3(-4.8, 0.02, -12.0),
+      new THREE.Vector3(-4.8, 0.02, 16.0)
     ];
     // Return on a dedicated outer lane instead of reversing through crop aisles.
     const returnTrip = [
-      new THREE.Vector3(-6.4, 0.02, 16.0),
-      new THREE.Vector3(-8.35, 0.02, 16.0),
-      new THREE.Vector3(-8.35, 0.02, -18.0),
-      new THREE.Vector3(11.5, 0.02, -18.0),
-      new THREE.Vector3(11.5, 0.02, -9.5),
-      new THREE.Vector3(8.9, 0.02, -9.5),
+      new THREE.Vector3(-4.8, 0.02, 16.0),
+      new THREE.Vector3(10.8, 0.02, 16.0),
+      new THREE.Vector3(10.8, 0.02, -7.0),
       new THREE.Vector3(8.9, 0.02, -7.0)
     ];
     const trip = [...outboundTrip, ...returnTrip.slice(1)];
