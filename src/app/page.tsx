@@ -278,10 +278,6 @@ export default function Home() {
       tee.position.set(x, 0.72, -15.0);
       tee.castShadow = true;
       scene.add(tee);
-      const sensorNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20), sensorMaterial);
-      sensorNode.position.set(x, 0.89, -15.0);
-      sensorNode.castShadow = true;
-      scene.add(sensorNode);
     });
     // Four independently controlled solenoid valve assemblies at the row take-offs.
     const valveBodies: THREE.Group[] = [];
@@ -631,15 +627,19 @@ export default function Home() {
         if (phaseTime >= 4) {
           missionPhase = "watering"; phaseTime = 0; wateringElapsed = 0;
           pumpRunning = true;
-          valveOn[0] = leftMoisture < 35;
-          valveOn[1] = rightMoisture < 35;
-          updateMissionStatus("CONTROLLER DECISION · Left zone dry · Valve 1 OPEN · Right side within target · rover remains stationary");
+          valveOn[1] = leftMoisture < 35;
+          valveOn[2] = rightMoisture < 35;
+          pumpRunning = valveOn.some(Boolean);
+          updateMissionStatus("CONTROLLER DECISION · Left zone dry · Valve 2 OPEN · Right side within target · rover remains stationary");
         }
       } else if (missionPhase === "watering" && systemRunningRef.current) {
         wateringElapsed += delta;
         // Simulated water moves from the far header toward the start-side outlets.
         waterPulse.visible = pumpRunning;
-        waterPulse.position.set(-6.2 + ((wateringElapsed * 1.5) % 11.5), 0.85, -15.0);
+        const activeZone = valveOn.findIndex(Boolean);
+        const zoneX = branchXs[Math.max(activeZone, 0)] + 0.55;
+        const flowZ = -12 + Math.min(wateringElapsed * 4, 24);
+        waterPulse.position.set(zoneX, 0.85, flowZ);
         if (wateringElapsed >= 6 || wateringElapsed >= 10) {
           valveOn[0] = false; valveOn[1] = false; valveOn[2] = false; valveOn[3] = false;
           pumpRunning = false; waterPulse.visible = false;
@@ -710,12 +710,12 @@ export default function Home() {
           <button className={systemRunning ? "stop-button" : "start-button"} onClick={() => setSystemRunning(!systemRunning)}>{systemRunning ? "STOP SYSTEM" : "START SYSTEM"}</button>
         </div>
         <div className="telemetry-grid">
-          <article className="telemetry-card"><span>LEFT ROOT ZONE</span><strong>28%</strong><small className="dry-state">DRY · VALVE 1 REQUEST</small><div className="moisture-track"><i style={{width:"28%"}} /></div></article>
+          <article className="telemetry-card"><span>LEFT ROOT ZONE</span><strong>28%</strong><small className="dry-state">DRY · VALVE 2 REQUEST</small><div className="moisture-track"><i style={{width:"28%"}} /></div></article>
           <article className="telemetry-card"><span>RIGHT ROOT ZONE</span><strong>43%</strong><small className="ok-state">MOISTURE OK</small><div className="moisture-track"><i style={{width:"43%"}} /></div></article>
           <article className="telemetry-card"><span>WATER PUMP</span><strong>{systemRunning && mode === "AUTO" ? "AUTO" : manualPump ? "ON" : "STANDBY"}</strong><small>{systemRunning ? "Controller managed" : "System paused"}</small><button className="mini-control" disabled={mode !== "MANUAL"} onClick={() => setManualPump(!manualPump)}>{manualPump ? "TURN OFF" : "TURN ON"}</button></article>
           <article className="telemetry-card"><span>ROVER POSITION</span><strong>{systemRunning ? "HOLD" : "PAUSED"}</strong><small>Central lane · first plant pair</small><small>GPS: awaiting NEO-6M hardware</small></article>
         </div>
-        <div className="valve-panel"><div className="panel-heading"><h3>Four irrigation zones</h3><span>Solenoid valve status</span></div><div className="valve-grid">{[1,2,3,4].map((n) => <div className="valve-row" key={n}><span className="valve-dot" style={{background:manualValves[n-1] ? "#29a85e" : "#aab5aa"}} /><div><b>Valve {n}</b><small>Crop row {n}</small></div><strong>{manualValves[n-1] ? "OPEN" : "CLOSED"}</strong><button disabled={mode !== "MANUAL"} onClick={() => setManualValves(old => old.map((v,i) => i === n-1 ? !v : v))}>{manualValves[n-1] ? "Close" : "Open"}</button></div>)}</div></div>
+        <div className="valve-panel"><div className="panel-heading"><h3>Four irrigation zones</h3><span>Solenoid valve status</span></div><div className="valve-grid">{[1,2,3,4].map((n) => { const autoOpen = n === 2 ? 28 < 35 : n === 3 ? 43 < 35 : false; const open = mode === "AUTO" ? autoOpen : manualValves[n-1]; return <div className="valve-row" key={n}><span className="valve-dot" style={{background:open ? "#29a85e" : "#aab5aa"}} /><div><b>Valve {n}</b><small>Crop row {n}</small></div><strong>{open ? "OPEN" : "CLOSED"}</strong><button disabled={mode !== "MANUAL"} onClick={() => setManualValves(old => old.map((v,i) => i === n-1 ? !v : v))}>{manualValves[n-1] ? "Close" : "Open"}</button></div>; })}</div></div>
         <div className="architecture-grid"><article><h3>Rover controller · ESP32</h3><p>ESP32-CAM plant detection · L298N four-wheel drive · left/right capacitive probes · NEO-6M GPS · wireless telemetry</p></article><article><h3>Tank controller · ESP32</h3><p>Wireless data receiver · four valve driver channels · pump driver · flow feedback · maximum irrigation timeout · sensor fault interlock</p></article></div>
         <div className="safety-note"><b>Safety interlocks:</b> pump must stop on no-flow, sensor fault, maximum run-time or emergency stop; valves fail closed. The web prototype displays simulated readings and does not operate real hardware.</div>
       </section>\n
@@ -727,7 +727,7 @@ export default function Home() {
           <article className="diagram-card"><span className="diagram-tag">03 · WATER NETWORK</span><h3>Opposite-end irrigation</h3><div className="water-flow"><b>Tank</b><i>→</i><b>Pump</b><i>→</i><b>Main header at far end</b><i>↓</i><div className="water-rows"><span>Valve 1 → Row 1</span><span>Valve 2 → Row 2</span><span>Valve 3 → Row 3</span><span>Valve 4 → Row 4</span></div><i>Water advances far end → starting end</i></div><small>Blue line represents water pipe; wireless telemetry is shown separately in the 3D scene.</small></article>
           <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Drive into central lane between crop rows 2 and 3</li><li>Detect first plant on left and right with camera</li><li>Stop; align exactly two probes at both root zones</li><li>Insert probes 5 cm and continuously read moisture</li><li>Send left/right readings and GPS to tank ESP32</li><li>Open only required zone valve; run pump</li><li>Stop on target moisture, no-flow, fault or timeout</li><li>Close valves; pump OFF; rover remains in place</li></ol></article>
         </div>
-        <div className="app-preview"><div className="phone-frame"><div className="phone-top"><span>AGRIBOT AI</span><span>●●●</span></div><div className="phone-status"><b>FIELD STATUS</b><strong>Monitoring first plant pair</strong><small>Rover · stationary · Auto mode</small></div><div className="phone-readings"><div><small>LEFT MOISTURE</small><b>28%</b><em>Dry</em></div><div><small>RIGHT MOISTURE</small><b>43%</b><em>Normal</em></div></div><div className="phone-valves"><b>IRRIGATION ZONES</b><span>V1 · Open</span><span>V2 · Closed</span><span>V3 · Closed</span><span>V4 · Closed</span></div><div className="phone-actions"><button>START</button><button>STOP</button></div><small className="phone-foot">GPS pending · ESP-NOW link simulated</small></div><div className="app-description"><span className="diagram-tag">05 · FARMER MOBILE APP</span><h3>Phone-first monitoring interface</h3><p>Live rover state, dual soil readings, four valve states, pump state, GPS location, camera preview, Auto / Manual modes, emergency stop, notifications and historical sensor charts.</p><p className="app-caveat">The screen is a UI prototype. Real GPS, camera streaming, notifications and hardware commands require the ESP32 firmware and a live communication backend.</p></div></div>
+        <div className="app-preview"><div className="phone-frame"><div className="phone-top"><span>AGRIBOT AI</span><span>●●●</span></div><div className="phone-status"><b>FIELD STATUS</b><strong>Monitoring first plant pair</strong><small>Rover · stationary · Auto mode</small></div><div className="phone-readings"><div><small>LEFT MOISTURE</small><b>28%</b><em>Dry</em></div><div><small>RIGHT MOISTURE</small><b>43%</b><em>Normal</em></div></div><div className="phone-valves"><b>IRRIGATION ZONES</b><span>V1 · Closed</span><span>V2 · Open</span><span>V3 · Closed</span><span>V4 · Closed</span></div><div className="phone-actions"><button>START</button><button>STOP</button></div><small className="phone-foot">GPS pending · ESP-NOW link simulated</small></div><div className="app-description"><span className="diagram-tag">05 · FARMER MOBILE APP</span><h3>Phone-first monitoring interface</h3><p>Live rover state, dual soil readings, four valve states, pump state, GPS location, camera preview, Auto / Manual modes, emergency stop, notifications and historical sensor charts.</p><p className="app-caveat">The screen is a UI prototype. Real GPS, camera streaming, notifications and hardware commands require the ESP32 firmware and a live communication backend.</p></div></div>
       </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
