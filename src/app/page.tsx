@@ -698,34 +698,7 @@ export default function Home() {
         <div ref={host} className="three-host" />
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
-      <section className="mission-status-panel" aria-label="Automatic irrigation mission status"><span className="mission-status-label">DUAL-SIDE FIRST-PLANT MONITORING</span><p ref={missionStatus}>AUTO READY · Moving through the central lane</p><span className="mission-status-detail">Three inter-row passes cover all four crop rows · two probes inspect neighboring plants · probes retract between checks</span></section>
-
-      <section className="control-dashboard">
-        <div className="dashboard-title"><div><p>LIVE SYSTEM DASHBOARD</p><h2>Central irrigation controller</h2></div><span className="connection-pill"><i /> SIMULATION ONLINE</span></div>
-        <div className="control-toolbar">
-          <div className="mode-switch"><button className={mode === "AUTO" ? "selected" : ""} onClick={() => setMode("AUTO")}>AUTO MODE</button><button className={mode === "MANUAL" ? "selected" : ""} onClick={() => setMode("MANUAL")}>MANUAL MODE</button></div>
-          <button className={systemRunning ? "stop-button" : "start-button"} onClick={() => setSystemRunning(!systemRunning)}>{systemRunning ? "STOP SYSTEM" : "START SYSTEM"}</button>
-        </div>
-        <div className="telemetry-grid">
-          <article className="telemetry-card"><span>LEFT ROOT ZONE</span><strong>28%</strong><small className="dry-state">DRY · VALVE 2 REQUEST</small><div className="moisture-track"><i style={{width:"28%"}} /></div></article>
-          <article className="telemetry-card"><span>RIGHT ROOT ZONE</span><strong>43%</strong><small className="ok-state">MOISTURE OK</small><div className="moisture-track"><i style={{width:"43%"}} /></div></article>
-          <article className="telemetry-card"><span>WATER PUMP</span><strong>{systemRunning && mode === "AUTO" ? "AUTO" : manualPump ? "ON" : "STANDBY"}</strong><small>{systemRunning ? "Controller managed" : "System paused"}</small><button className="mini-control" disabled={mode !== "MANUAL"} onClick={() => setManualPump(!manualPump)}>{manualPump ? "TURN OFF" : "TURN ON"}</button></article>
-          <article className="telemetry-card"><span>ROVER POSITION</span><strong>{systemRunning ? "HOLD" : "PAUSED"}</strong><small>Row-by-row · four crop rows</small><small>GPS: awaiting NEO-6M hardware</small></article>
-        </div>
-        <div className="valve-panel"><div className="panel-heading"><h3>Four irrigation zones</h3><span>Solenoid valve status</span></div><div className="valve-grid">{[1,2,3,4].map((n) => { const autoOpen = n === 2 ? 28 < 35 : n === 3 ? 43 < 35 : false; const open = mode === "AUTO" ? autoOpen : manualValves[n-1]; return <div className="valve-row" key={n}><span className="valve-dot" style={{background:open ? "#29a85e" : "#aab5aa"}} /><div><b>Valve {n}</b><small>Crop row {n}</small></div><strong>{open ? "OPEN" : "CLOSED"}</strong><button disabled={mode !== "MANUAL"} onClick={() => setManualValves(old => old.map((v,i) => i === n-1 ? !v : v))}>{manualValves[n-1] ? "Close" : "Open"}</button></div>; })}</div></div>
-        <div className="architecture-grid"><article><h3>Rover controller · ESP32</h3><p>ESP32-CAM plant detection · L298N four-wheel drive · left/right capacitive probes · NEO-6M GPS · wireless telemetry</p></article><article><h3>Tank controller · ESP32</h3><p>Wireless data receiver · four valve driver channels · pump driver · flow feedback · maximum irrigation timeout · sensor fault interlock</p></article></div>
-        <div className="safety-note"><b>Safety interlocks:</b> pump must stop on no-flow, sensor fault, maximum run-time or emergency stop; valves fail closed. The web prototype displays simulated readings and does not operate real hardware.</div>
-      </section>\n
-      <section className="design-panels">
-        <div className="design-heading"><p>ENGINEERING DESIGN</p><h2>System architecture & operating sequence</h2></div>
-        <div className="diagram-grid">
-          <article className="diagram-card"><span className="diagram-tag">01 · ROVER ELECTRICAL</span><h3>Mobile rover wiring</h3><div className="flow-stack"><b>Battery pack</b><i>↓ DC power</i><b>Buck converter · regulated 5V / 3.3V</b><i>↓</i><b>Rover ESP32</b><div className="branch-lines"><span>L298N → 4 DC geared motors · wheel encoders</span><span>ESP32-CAM → plant detection</span><span>Capacitive probe L + R</span><span>NEO-6M GPS → UART</span></div></div><small>Power wiring is separate from sensor signal and wireless data links.</small></article>
-          <article className="diagram-card"><span className="diagram-tag">02 · TANK CONTROLLER</span><h3>Central controller wiring</h3><div className="flow-stack"><b>Central ESP32</b><i>↓ GPIO control signals</i><div className="branch-lines"><span>Driver CH1 → Solenoid valve 1</span><span>Driver CH2 → Solenoid valve 2</span><span>Driver CH3 → Solenoid valve 3</span><span>Driver CH4 → Solenoid valve 4</span><span>Pump driver → DC / AC pump*</span></div></div><small>*Use a correctly rated isolated driver, flyback protection for DC coils and mains protection where applicable.</small></article>
-          <article className="diagram-card"><span className="diagram-tag">03 · WATER NETWORK</span><h3>Opposite-end irrigation</h3><div className="water-flow"><b>Tank</b><i>→</i><b>Pump</b><i>→</i><b>Main header at far end</b><i>↓</i><div className="water-rows"><span>Valve 1 → Row 1</span><span>Valve 2 → Row 2</span><span>Valve 3 → Row 3</span><span>Valve 4 → Row 4</span></div><i>Water advances far end → starting end</i></div><small>Blue line represents water pipe; wireless telemetry is shown separately in the 3D scene.</small></article>
-          <article className="diagram-card"><span className="diagram-tag">04 · CONTROL LOGIC</span><h3>Autonomous workflow</h3><ol className="workflow-list"><li>Enter the aisle beside crop row 4 and inspect plant pairs</li><li>Travel the three inter-row aisles in a serpentine row-by-row route</li><li>Pause at each plant pair; lower exactly two probes to 5 cm</li><li>Record left/right moisture, retract probes and continue</li><li>Send row readings to the central ESP32 controller</li><li>Open only the dry row valves and animate water flow from the far header</li><li>Stop on target moisture, no-flow, sensor fault or maximum run-time</li></ol></article>
-        </div>
-
-      </section>\n      <section className="rover-camera" aria-label="Rover camera live preview">
+      <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
             <p className="camera-eyebrow">ROVER CAMERA · 3D SIMULATION</p>
