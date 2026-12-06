@@ -299,7 +299,7 @@ export default function Home() {
     scene.add(controllerLed);
     // Row-by-row serpentine route through the three inter-row aisles.
     // Each aisle services the two neighboring crop rows with the paired probes.
-    const routePoints = [
+    const routeOutbound = [
       new THREE.Vector3(8.9, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, 12.0),
@@ -310,6 +310,7 @@ export default function Home() {
       new THREE.Vector3(-3.2, 0.18, 12.0),
       new THREE.Vector3(-3.2, 0.18, -12.0)
     ];
+    const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(routeGeometry, new THREE.LineDashedMaterial({ color: "#f2c94c", dashSize: 0.42, gapSize: 0.24 }));
     routeLine.computeLineDistances();
