@@ -205,6 +205,43 @@ export default function Home() {
     );
     tankLid.position.y = 2.55;
     tank.add(tankLid);
+    // Reinforced tank bands, rounded shoulder and external water-level gauge.
+    const tankBandMaterial = new THREE.MeshStandardMaterial({ color: "#174f70", metalness: 0.42, roughness: 0.38 });
+    for (const y of [0.34, 0.92, 1.52, 2.08]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.755, 0.035, 8, 40), tankBandMaterial);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y;
+      tank.add(band);
+    }
+    const tankShoulder = new THREE.Mesh(
+      new THREE.SphereGeometry(0.73, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.42),
+      new THREE.MeshStandardMaterial({ color: "#347e9e", roughness: 0.42, metalness: 0.16 })
+    );
+    tankShoulder.position.y = 2.42;
+    tankShoulder.scale.y = 0.42;
+    tank.add(tankShoulder);
+    const gaugeGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.085, 0.085, 1.72, 16),
+      new THREE.MeshPhysicalMaterial({ color: "#dff8ff", transparent: true, opacity: 0.32, roughness: 0.12, transmission: 0.25 })
+    );
+    gaugeGlass.position.set(0.79, 1.25, -0.12);
+    tank.add(gaugeGlass);
+    const gaugeWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.058, 0.058, 1.12, 14),
+      new THREE.MeshStandardMaterial({ color: "#58d8ff", emissive: "#168fc0", emissiveIntensity: 0.55, transparent: true, opacity: 0.88 })
+    );
+    gaugeWater.position.set(0.79, 0.94, -0.12);
+    tank.add(gaugeWater);
+    const gaugeCapMaterial = new THREE.MeshStandardMaterial({ color: "#d5e2e4", metalness: 0.7, roughness: 0.3 });
+    for (const y of [0.38, 2.12]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.09, 16), gaugeCapMaterial);
+      cap.position.set(0.79, y, -0.12);
+      tank.add(cap);
+    }
+    const outletCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 20), tankBandMaterial);
+    outletCollar.rotation.z = Math.PI / 2;
+    outletCollar.position.set(0.74, 0.4, 0.0);
+    tank.add(outletCollar);
     tank.position.set(-8.15, 0.22, 6.2);
     scene.add(tank);
 
@@ -253,6 +290,29 @@ export default function Home() {
     pumpHead.position.set(0.63, 0.52, 0);
     pumpHead.castShadow = true;
     pump.add(pumpHead);
+    const impellerCover = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.29, 0.29, 0.12, 28),
+      new THREE.MeshStandardMaterial({ color: "#4c9bb7", metalness: 0.48, roughness: 0.32 })
+    );
+    impellerCover.rotation.z = Math.PI / 2;
+    impellerCover.position.set(0.87, 0.52, 0);
+    pump.add(impellerCover);
+    const pumpFeetMaterial = new THREE.MeshStandardMaterial({ color: "#30383c", metalness: 0.5, roughness: 0.5 });
+    for (const x of [-0.55, 0.55]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.68), pumpFeetMaterial);
+      foot.position.set(x, 0.08, 0);
+      pump.add(foot);
+    }
+    const pressureGauge = new THREE.Group();
+    const gaugeFace = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.075, 24), new THREE.MeshStandardMaterial({ color: "#edf2e9", metalness: 0.2, roughness: 0.5 }));
+    gaugeFace.rotation.x = Math.PI / 2;
+    pressureGauge.add(gaugeFace);
+    const gaugeNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.13, 0.025), new THREE.MeshStandardMaterial({ color: "#d64a35" }));
+    gaugeNeedle.position.y = 0.035;
+    gaugeNeedle.rotation.z = -0.45;
+    pressureGauge.add(gaugeNeedle);
+    pressureGauge.position.set(0.58, 1.0, -0.27);
+    pump.add(pressureGauge);
     pump.position.set(-7.15, 0.22, 8.5);
     scene.add(pump);
 
@@ -323,6 +383,12 @@ export default function Home() {
     const controllerLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 }));
     controllerLed.position.set(-9.45, 0.98, 7.89);
     scene.add(controllerLed);
+    const controllerAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72, 10), new THREE.MeshStandardMaterial({ color: "#39464a", metalness: 0.55, roughness: 0.4 }));
+    controllerAntenna.position.set(-9.72, 1.62, 8.1);
+    scene.add(controllerAntenna);
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshStandardMaterial({ color: "#55d7f2", emissive: "#168db1", emissiveIntensity: 0.6 }));
+    antennaTip.position.set(-9.72, 1.99, 8.1);
+    scene.add(antennaTip);
     // Row-by-row serpentine route through the three inter-row aisles.
     // Each aisle services the two neighboring crop rows with the paired probes.
     const routeOutbound = [
