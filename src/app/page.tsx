@@ -313,13 +313,14 @@ export default function Home() {
     const routeOutbound = [
       new THREE.Vector3(8.9, 0.18, -7.0),
       new THREE.Vector3(6.4, 0.18, -7.0),
-      new THREE.Vector3(6.4, 0.18, -12.8),
-      new THREE.Vector3(3.2, 0.18, -12.8),
-      new THREE.Vector3(3.2, 0.18, 12.8),
-      new THREE.Vector3(0, 0.18, 12.8),
-      new THREE.Vector3(0, 0.18, -12.8),
-      new THREE.Vector3(-3.2, 0.18, -12.8),
-      new THREE.Vector3(-3.2, 0.18, 12.8),
+      new THREE.Vector3(6.4, 0.18, 12.0),
+      new THREE.Vector3(3.2, 0.18, 12.0),
+      new THREE.Vector3(3.2, 0.18, -12.0),
+      new THREE.Vector3(0, 0.18, -12.0),
+      new THREE.Vector3(0, 0.18, 12.0),
+      new THREE.Vector3(-3.2, 0.18, 12.0),
+      new THREE.Vector3(-3.2, 0.18, -12.0),
+      new THREE.Vector3(3.2, 0.18, 12.0)
     ];
     const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
@@ -513,16 +514,17 @@ export default function Home() {
     // Check only the first and last plant positions in each row pair, then return
     // to the starting end of the field to wait for irrigation water to arrive.
     const entryRoute: THREE.Vector3[] = [
-      new THREE.Vector3(6.4, 0.02, -7.0),   // outer transit lane; do not inspect here
-      new THREE.Vector3(6.4, 0.02, -12.8),  // clear approach outside the first plants
-      new THREE.Vector3(3.2, 0.02, -12.8),  // first row-pair endpoint
-      new THREE.Vector3(3.2, 0.02, 12.8),   // opposite endpoint of that row pair
-      new THREE.Vector3(0, 0.02, 12.8),     // next pair, same field end
-      new THREE.Vector3(0, 0.02, -12.8),    // next pair, opposite field end
-      new THREE.Vector3(-3.2, 0.02, -12.8), // final pair, same field end
-      new THREE.Vector3(-3.2, 0.02, 12.8)  // final pair, opposite field end
+      new THREE.Vector3(6.4, 0.02, -7.0),
+      new THREE.Vector3(6.4, 0.02, 12.0),
+      new THREE.Vector3(3.2, 0.02, 12.0),
+      new THREE.Vector3(3.2, 0.02, -12.0),
+      new THREE.Vector3(0, 0.02, -12.0),
+      new THREE.Vector3(0, 0.02, 12.0),
+      new THREE.Vector3(-3.2, 0.02, 12.0),
+      new THREE.Vector3(-3.2, 0.02, -12.0),
+      new THREE.Vector3(3.2, 0.02, 12.0)
     ];
-    const inspectionCheckpoint = [false, false, true, true, true, true, true, true];
+    const inspectionCheckpoint = [false, true, true, true, true, true, true, true, true];
     const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
     let missionPhase: "moving" | "lowering" | "monitoring" | "retracting" | "watering" | "returning" | "complete" = "moving";
