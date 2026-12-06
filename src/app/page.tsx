@@ -262,8 +262,11 @@ export default function Home() {
     });
     // Rover route: central aisle between the two middle crop rows.
     const routePoints = [
-      new THREE.Vector3(0, 0.18, 8.0),
-      new THREE.Vector3(0, 0.18, -8.0)
+      new THREE.Vector3(-7.35, 0.18, 6.2), // parking bay
+      new THREE.Vector3(-7.35, 0.18, 9.5), // clear the shelter
+      new THREE.Vector3(0, 0.18, 9.5),     // travel around the field edge
+      new THREE.Vector3(0, 0.18, 8.0),     // enter the crop-row aisle
+      new THREE.Vector3(0, 0.18, -8.0)     // field end
     ];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
     const routeLine = new THREE.Line(
@@ -345,7 +348,7 @@ export default function Home() {
     }
 
     // Rover waits at the start of the central aisle; its nose faces the route.
-    rover.position.set(0, 0.02, 8.0);
+    rover.position.set(-7.35, 0.02, 6.2);
     scene.add(rover);
 
     // Dedicated robot parking and charging bay beside the route start.
@@ -440,32 +443,53 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    let roverDirection = -1;
-    let roverPause = 1.2;
+    // Waypoint path starts inside the charging bay, follows the field perimeter,
+    // enters the central aisle, reaches the far end, then retraces the same path.
+    const trip = [
+      new THREE.Vector3(-7.35, 0.02, 6.2),
+      new THREE.Vector3(-7.35, 0.02, 9.5),
+      new THREE.Vector3(0, 0.02, 9.5),
+      new THREE.Vector3(0, 0.02, 8.0),
+      new THREE.Vector3(0, 0.02, -8.0),
+      new THREE.Vector3(0, 0.02, 8.0),
+      new THREE.Vector3(0, 0.02, 9.5),
+      new THREE.Vector3(-7.35, 0.02, 9.5),
+      new THREE.Vector3(-7.35, 0.02, 6.2)
+    ];
+    let waypoint = 1;
+    let roverPause = 2.0;
     const roverSpeed = 1.35;
-    const startZ = 8.0;
-    const endZ = -8.0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
 
-      // Automatic demo cycle: leave start, reach field end, pause, return, pause.
       if (roverPause > 0) {
         roverPause = Math.max(0, roverPause - delta);
       } else {
-        const previousZ = rover.position.z;
-        rover.position.z += roverDirection * roverSpeed * delta;
-        const travelled = Math.abs(rover.position.z - previousZ);
-        roverWheels.forEach((wheel) => { wheel.rotation.x += roverDirection * travelled / 0.22; });
+        const target = trip[waypoint];
+        const dx = target.x - rover.position.x;
+        const dz = target.z - rover.position.z;
+        const distance = Math.hypot(dx, dz);
+        const step = Math.min(roverSpeed * delta, distance);
 
-        if (roverDirection < 0 && rover.position.z <= endZ) {
-          rover.position.z = endZ;
-          roverDirection = 1;
-          roverPause = 2.0;
-        } else if (roverDirection > 0 && rover.position.z >= startZ) {
-          rover.position.z = startZ;
-          roverDirection = -1;
-          roverPause = 2.0;
+        if (distance > 0.0001) {
+          // Keep the rover nose aligned with its actual direction of travel.
+          rover.rotation.y = Math.atan2(-dx, -dz);
+          rover.position.x += (dx / distance) * step;
+          rover.position.z += (dz / distance) * step;
+          const wheelSign = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
+          roverWheels.forEach((wheel) => { wheel.rotation.x += wheelSign * step / 0.22; });
+        }
+
+        if (distance <= step + 0.0001) {
+          rover.position.copy(target);
+          waypoint += 1;
+          if (waypoint >= trip.length) {
+            waypoint = 1;
+            roverPause = 2.0; // pause in the parking bay before the next cycle
+          } else if (waypoint === 5) {
+            roverPause = 2.0; // pause at the far field end
+          }
         }
       }
 
