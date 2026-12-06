@@ -774,7 +774,16 @@ export default function Home() {
   return (
     <main className="field-page">
       <header className="field-heading">
-        <div className="brand"><span className="brand-dot" /> AGRIBOT</div>
+        <div className="brand" aria-label="AGRIBOT home">
+          <svg className="brand-mark" viewBox="0 0 48 48" role="img" aria-label="AGRIBOT logo">
+            <rect x="2" y="2" width="44" height="44" rx="14" fill="#285b3a" />
+            <path d="M13 30.5 18.2 16h4.1l5.2 14.5h-4l-1-3.2h-6.5l-1 3.2H13Zm7.3-6.3h4.2l-2.1-6.5-2.1 6.5Z" fill="#f4f7ed"/>
+            <path d="M28 14.5c5.5-.2 9.3 2.4 9.3 7.1 0 4.5-3.8 7.3-9.3 7.3v-3.4c3.5 0 5.4-1.2 5.4-3.9 0-2.6-1.9-3.7-5.4-3.7v-3.4Z" fill="#a8d67c"/>
+            <path d="M28.3 14.3c.3-4 3.5-6.4 8-6.4-.1 4.5-2.6 7.4-7.2 7.9" fill="none" stroke="#a8d67c" strokeWidth="2.1" strokeLinecap="round"/>
+            <circle cx="12" cy="36" r="1.6" fill="#a8d67c"/><circle cx="36" cy="36" r="1.6" fill="#a8d67c"/>
+          </svg>
+          <span className="brand-word">AGRIBOT</span>
+        </div>
         <div className="heading-copy">
           <p>FIELD MODEL · VERSION 01</p>
           <h1>Four-row crop field</h1>
