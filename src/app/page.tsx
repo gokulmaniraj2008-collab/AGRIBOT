@@ -66,7 +66,7 @@ export default function Home() {
     soilTexture.repeat.set(5, 5); soilTexture.colorSpace = THREE.SRGBColorSpace;
 
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(21, 0.45, 39),
+      new THREE.BoxGeometry(25, 0.45, 39),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#b18a64", roughness: 1 })
     );
     ground.position.y = -0.24;
@@ -74,7 +74,7 @@ export default function Home() {
     scene.add(ground);
 
     const topSoil = new THREE.Mesh(
-      new THREE.BoxGeometry(20.6, 0.08, 38.6),
+      new THREE.BoxGeometry(24.6, 0.08, 38.6),
       new THREE.MeshStandardMaterial({ map: soilTexture, color: "#c39a70", roughness: 1 })
     );
     topSoil.position.y = 0.025;
@@ -290,7 +290,9 @@ export default function Home() {
       new THREE.Vector3(3.2, 0.19, -15.0),
       new THREE.Vector3(8.35, 0.19, -15.0),
       new THREE.Vector3(8.35, 0.19, 18.0),
-      new THREE.Vector3(-8.15, 0.19, 18.0),
+      new THREE.Vector3(-11.5, 0.19, 18.0),
+      new THREE.Vector3(-11.5, 0.19, 9.5),
+      new THREE.Vector3(-8.15, 0.19, 9.5),
       new THREE.Vector3(-8.15, 0.19, 6.2)
     ];
     const returnRouteLine = new THREE.Line(
@@ -321,8 +323,10 @@ export default function Home() {
     addRouteArrow(1.6, 12.5, "right");
     // Blue arrows make the separate outer return lane obvious in the 3D view.
     for (const z of [-9.5, -2.5, 4.5, 11.5]) addRouteArrow(8.35, z, "up", returnArrowMaterial);
-    for (const x of [5.8, 0.5, -5.0]) addRouteArrow(x, 18.0, "left", returnArrowMaterial);
-    for (const z of [11.5, 4.5]) addRouteArrow(-8.15, z, "down", returnArrowMaterial);
+    for (const x of [5.8, 0.5, -5.0, -9.5]) addRouteArrow(x, 18.0, "left", returnArrowMaterial);
+    for (const z of [15.5, 12.0]) addRouteArrow(-11.5, z, "down", returnArrowMaterial);
+    addRouteArrow(-9.8, 9.5, "right", returnArrowMaterial);
+    addRouteArrow(-8.15, 8.0, "down", returnArrowMaterial);
 
     // Compact four-wheel field rover with camera mast and paired soil probes.
     const rover = new THREE.Group();
@@ -498,7 +502,9 @@ export default function Home() {
       new THREE.Vector3(3.2, 0.02, -15.0),
       new THREE.Vector3(8.35, 0.02, -15.0),
       new THREE.Vector3(8.35, 0.02, 18.0),
-      new THREE.Vector3(-8.15, 0.02, 18.0),
+      new THREE.Vector3(-11.5, 0.02, 18.0),
+      new THREE.Vector3(-11.5, 0.02, 9.5),
+      new THREE.Vector3(-8.15, 0.02, 9.5),
       new THREE.Vector3(-8.15, 0.02, 6.2)
     ];
     const trip = [...outboundTrip, ...returnTrip.slice(1)];
