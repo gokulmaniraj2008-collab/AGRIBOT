@@ -268,8 +268,8 @@ export default function Home() {
     });
     // Serpentine route: down aisle 1, up aisle 2, down aisle 3.
     const routePoints = [
-      new THREE.Vector3(-7.35, 0.18, 6.2),
-      new THREE.Vector3(-7.35, 0.18, 14.0),
+      new THREE.Vector3(8.15, 0.18, 6.2),
+      new THREE.Vector3(8.15, 0.18, 14.0),
       new THREE.Vector3(-3.2, 0.18, 14.0),
       new THREE.Vector3(-3.2, 0.18, -12.5),
       new THREE.Vector3(0, 0.18, -12.5),
