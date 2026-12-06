@@ -1067,7 +1067,8 @@ export default function Home({ editorOnly = false }: { editorOnly?: boolean }) {
         <div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
             <button onClick={()=>setEditMode(v=>!v)} style={{border:0,borderRadius:9,padding:"10px 13px",background:editMode?"#285b3a":"#e5eee0",color:editMode?"#fff":"#285b3a",fontWeight:800,fontSize:11}}>{editMode?"Object editing: ON":"Object editing: OFF · Orbit view"}</button>
-            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset layout + route</button>
+            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset Rover Route</button>
+            <button onClick={()=>{localStorage.removeItem("agribot-live-3d-layout");localStorage.removeItem("agribot-live-3d-route");window.location.reload();}} style={{border:"1px solid #dce6d8",borderRadius:9,padding:"10px 13px",background:"#fff",color:"#8b4438",fontWeight:800,fontSize:11}}>Reset All</button>
           </div>
           <p style={{fontSize:11,color:"#617663",lineHeight:1.6,margin:"0 0 6px"}}>{editMode?"Drag a glowing yellow route waypoint to redraw the rover path, or tap and drag field objects. Switch editing OFF to orbit the scene.":"Orbit and zoom the 3D field; switch object editing ON to edit objects and rover route waypoints."}</p>
           <p style={{fontSize:10,color:"#819180",margin:0}}>Changes save in this browser and also appear on the main 3D field on this device.</p>
