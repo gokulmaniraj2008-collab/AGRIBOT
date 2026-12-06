@@ -320,7 +320,6 @@ export default function Home() {
       new THREE.Vector3(0, 0.18, 12.0),
       new THREE.Vector3(-3.2, 0.18, 12.0),
       new THREE.Vector3(-3.2, 0.18, -12.0),
-      new THREE.Vector3(3.2, 0.18, 12.0)
     ];
     const routePoints = [...routeOutbound, ...routeOutbound.slice(0, -1).reverse()];
     const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints);
@@ -520,8 +519,7 @@ export default function Home() {
       new THREE.Vector3(0, 0.02, -12.0),
       new THREE.Vector3(0, 0.02, 12.0),
       new THREE.Vector3(-3.2, 0.02, 12.0),
-      new THREE.Vector3(-3.2, 0.02, -12.0),
-      new THREE.Vector3(3.2, 0.02, 12.0)
+      new THREE.Vector3(-3.2, 0.02, -12.0)
     ];
     const returnRoute = [...entryRoute.slice(0, -1).reverse(), new THREE.Vector3(8.9, 0.02, -7.0)];
     let waypoint = 0;
