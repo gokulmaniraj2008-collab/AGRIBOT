@@ -502,8 +502,8 @@ export default function Home() {
     ];
     // Return on a dedicated outer lane instead of reversing through crop aisles.
     const returnTrip = [
-      new THREE.Vector3(3.2, 0.02, 15.0),
-      new THREE.Vector3(8.35, 0.02, 15.0),
+      new THREE.Vector3(3.2, 0.02, 16.0),
+      new THREE.Vector3(8.35, 0.02, 16.0),
       new THREE.Vector3(8.35, 0.02, -18.0),
       new THREE.Vector3(-11.5, 0.02, -18.0),
       new THREE.Vector3(-11.5, 0.02, -9.5),
