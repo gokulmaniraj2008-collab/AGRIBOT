@@ -4,3 +4,45 @@
 .camera-simulation-screen{display:block;min-height:220px}.camera-preview-host{position:absolute;inset:0}.camera-preview-host canvas{display:block;width:100%;height:100%}.camera-feed-label{position:absolute;top:12px;left:12px;padding:6px 9px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(8,22,17,.55);color:#dff4e3;font-size:9px;font-weight:800;letter-spacing:.14em;pointer-events:none}
 
 .mission-status-panel{width:100%;max-width:1440px;margin:0 auto;padding:15px 18px;border:1px solid #d0dfca;border-radius:14px;background:#f8fbf5;box-shadow:0 8px 24px rgba(53,83,48,.06)}.mission-status-label{display:block;color:#759078;font-size:9px;font-weight:800;letter-spacing:.18em}.mission-status-panel p{margin:8px 0 5px;color:#24452e;font-size:14px;font-weight:700;line-height:1.45}.mission-status-detail{color:#718773;font-size:11px;line-height:1.5}@media(max-width:600px){.mission-status-panel{padding:12px}.mission-status-panel p{font-size:12px}.mission-status-detail{font-size:10px}}
+
+.control-dashboard,.design-panels{width:100%;max-width:1440px;margin:0 auto;padding:clamp(14px,2.5vw,24px);border:1px solid #d0dfca;border-radius:18px;background:#f8fbf5;box-shadow:0 10px 30px rgba(53,83,48,.06)}
+.dashboard-title,.panel-heading,.design-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dashboard-title p,.design-heading p{margin:0 0 5px;color:#759078;font-size:9px;font-weight:800;letter-spacing:.18em}
+.dashboard-title h2,.design-heading h2{margin:0;color:#24452e;font-size:clamp(18px,3vw,23px)}
+.connection-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:99px;background:#e4f4e5;color:#28733b;font-size:9px;font-weight:800;white-space:nowrap}
+.connection-pill i{width:7px;height:7px;border-radius:50%;background:#35a653}
+.control-toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:18px 0}
+.mode-switch{display:flex;gap:4px;padding:4px;border-radius:10px;background:#e9efe6}
+.mode-switch button,.start-button,.stop-button,.mini-control{border:0;border-radius:8px;padding:9px 12px;font-size:10px;font-weight:800;cursor:pointer}
+.mode-switch button{background:transparent;color:#687d68}.mode-switch button.selected{background:#315f3d;color:white;box-shadow:0 2px 6px #b8cbb5}
+.start-button{background:#277b47;color:white}.stop-button{background:#a83b34;color:white}
+.telemetry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.telemetry-card{min-width:0;padding:14px;border:1px solid #e0e9dc;border-radius:12px;background:white;display:flex;flex-direction:column;gap:7px}
+.telemetry-card>span,.telemetry-card small{color:#748674;font-size:9px;font-weight:700;letter-spacing:.06em}
+.telemetry-card strong{color:#24452e;font-size:26px;line-height:1.1}
+.telemetry-card small{letter-spacing:0;font-weight:500}
+.telemetry-card .dry-state{color:#b56b25}.telemetry-card .ok-state{color:#34844a}
+.moisture-track{height:6px;border-radius:99px;background:#edf1e9;overflow:hidden}.moisture-track i{display:block;height:100%;border-radius:99px;background:#5b9d63}
+.mini-control{margin-top:3px;background:#edf3e9;color:#45634a}.mini-control:disabled,.valve-row button:disabled{opacity:.4;cursor:not-allowed}
+.valve-panel{margin-top:16px;padding:14px;border:1px solid #e0e9dc;border-radius:12px;background:white}
+.panel-heading h3,.diagram-card h3,.app-description h3{margin:0;color:#294b32;font-size:15px}.panel-heading span{color:#829181;font-size:10px}
+.valve-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.valve-row{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:8px;padding:10px;border-radius:9px;background:#f3f7f0}
+.valve-dot{width:8px;height:8px;border-radius:50%}.valve-row b{display:block;color:#38563b;font-size:11px}.valve-row small{display:block;color:#829181;font-size:9px;margin-top:3px}.valve-row strong{font-size:9px;color:#66816a}.valve-row button{grid-column:2/4;justify-self:start;border:0;border-radius:6px;background:#e4ece1;color:#47684b;padding:5px 9px;font-size:9px;font-weight:700}
+.architecture-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.architecture-grid article{padding:13px;border:1px solid #e0e9dc;border-radius:10px;background:#fff}.architecture-grid h3{margin:0 0 6px;color:#35563a;font-size:12px}.architecture-grid p{margin:0;color:#718171;font-size:10px;line-height:1.6}
+.safety-note{margin-top:12px;padding:11px 13px;border-radius:9px;background:#fff5e5;color:#806137;font-size:10px;line-height:1.55}
+.design-panels{margin-top:0}.design-heading{margin-bottom:16px;display:block}.diagram-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.diagram-card{padding:16px;border:1px solid #e0e9dc;border-radius:13px;background:#fff;min-width:0}.diagram-tag{display:block;margin-bottom:8px;color:#7b987b;font-size:9px;font-weight:800;letter-spacing:.15em}.diagram-card h3{margin-bottom:12px}
+.flow-stack{display:flex;flex-direction:column;align-items:stretch;gap:7px}.flow-stack>b,.water-flow>b{padding:9px;border:1px solid #dce8d8;border-radius:7px;background:#f4f8f1;color:#385a3d;font-size:10px;text-align:center}.flow-stack>i,.water-flow>i{color:#7c9a7c;font-size:10px;text-align:center;font-style:normal}
+.branch-lines{display:grid;grid-template-columns:1fr 1fr;gap:6px}.branch-lines span,.water-rows span{padding:8px;border-radius:7px;background:#edf4e9;color:#4b684d;font-size:9px;line-height:1.4}
+.diagram-card>small{display:block;margin-top:12px;color:#839182;font-size:9px;line-height:1.5}
+.water-flow{display:flex;flex-direction:column;gap:7px}.water-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.workflow-list{margin:0;padding-left:20px;color:#526b54;font-size:10px;line-height:1.8}.workflow-list li{padding-left:3px}
+.app-preview{display:flex;align-items:center;gap:26px;margin-top:16px;padding:20px;border-radius:14px;background:#edf4e9}.phone-frame{width:220px;flex:0 0 220px;padding:13px;border:5px solid #34433c;border-radius:25px;background:#fbfdf9;box-shadow:0 8px 20px rgba(30,55,35,.13)}
+.phone-top{display:flex;justify-content:space-between;color:#3d6342;font-size:9px;font-weight:900;letter-spacing:.1em}.phone-status{display:flex;flex-direction:column;gap:5px;margin-top:16px;padding:11px;border-radius:10px;background:#eaf3e6}.phone-status b,.phone-valves>b{font-size:9px;color:#759078;letter-spacing:.08em}.phone-status strong{font-size:11px;color:#2d5134}.phone-status small,.phone-foot{font-size:8px;color:#7b8e7c}
+.phone-readings{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.phone-readings div{padding:9px 7px;border:1px solid #e1eadc;border-radius:9px}.phone-readings small{display:block;font-size:7px;color:#829181}.phone-readings b{display:block;margin:5px 0;color:#315f3d;font-size:21px}.phone-readings em{font-size:8px;color:#a96c2d;font-style:normal}
+.phone-valves{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}.phone-valves>b{grid-column:1/-1}.phone-valves span{padding:6px;border-radius:6px;background:#eef3ea;color:#58725a;font-size:8px}
+.phone-actions{display:flex;gap:7px;margin-top:12px}.phone-actions button{flex:1;padding:8px;border:0;border-radius:7px;background:#315f3d;color:white;font-size:9px;font-weight:800}.phone-actions button+button{background:#a83b34}.phone-foot{display:block;margin-top:9px;text-align:center}
+.app-description{max-width:580px}.app-description p{color:#607662;font-size:11px;line-height:1.7}.app-description .app-caveat{padding:10px;border-radius:8px;background:#fff7e9;color:#896d42;font-size:10px}
+@media(max-width:760px){.telemetry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.valve-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.diagram-grid{grid-template-columns:1fr}.app-preview{align-items:flex-start;gap:15px;padding:13px}.phone-frame{width:190px;flex-basis:190px}.app-description p{font-size:10px}}
+@media(max-width:460px){.dashboard-title{align-items:flex-start;flex-direction:column}.control-toolbar{align-items:stretch;flex-direction:column}.mode-switch button{flex:1}.control-toolbar>.start-button,.control-toolbar>.stop-button{min-height:40px}.architecture-grid{grid-template-columns:1fr}.app-preview{flex-direction:column;align-items:center}.app-description{width:100%}.valve-row{grid-template-columns:8px 1fr auto;gap:6px}.telemetry-card{padding:11px}.telemetry-card strong{font-size:22px}}
