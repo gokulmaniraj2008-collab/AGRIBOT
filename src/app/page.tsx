@@ -224,6 +224,21 @@ export default function Home() {
     motor.position.set(-0.08, 0.65, 0);
     motor.castShadow = true;
     pump.add(motor);
+    // Exposed end rotor visibly spins only after the rover START signal is received.
+    const motorRotor = new THREE.Group();
+    const rotorHub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 20), new THREE.MeshStandardMaterial({ color: "#d7e0e2", metalness: 0.75, roughness: 0.28 }));
+    rotorHub.rotation.z = Math.PI / 2;
+    motorRotor.add(rotorHub);
+    const rotorBladeMaterial = new THREE.MeshStandardMaterial({ color: "#26343a", metalness: 0.35, roughness: 0.5 });
+    for (let blade = 0; blade < 6; blade++) {
+      const angle = (blade / 6) * Math.PI * 2;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.075), rotorBladeMaterial);
+      fin.position.set(0, Math.cos(angle) * 0.2, Math.sin(angle) * 0.2);
+      fin.rotation.x = -angle;
+      motorRotor.add(fin);
+    }
+    motorRotor.position.set(-0.56, 0.65, 0);
+    pump.add(motorRotor);
     const finMaterial = new THREE.MeshStandardMaterial({ color: "#a94e24", metalness: 0.3, roughness: 0.55 });
     for (let fin = 0; fin < 9; fin++) {
       const coolingFin = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.035, 24), finMaterial);
@@ -722,6 +737,7 @@ export default function Home() {
         material.emissive.set(valveOn[i] ? "#16a85c" : "#263126");
         material.emissiveIntensity = valveOn[i] ? 1.8 : 0.2;
       });
+      if (pumpRunning) motorRotor.rotation.x += delta * 22;
       pumpLampMaterial.color.set(pumpRunning ? "#45e68c" : "#35c878");
       pumpLampMaterial.emissive.set(pumpRunning ? "#16c96b" : "#147c43");
       pumpLampMaterial.emissiveIntensity = pumpRunning ? 2.2 : 0.8;
