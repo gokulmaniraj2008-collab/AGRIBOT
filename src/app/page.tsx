@@ -7,6 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 export default function Home() {
   const host = useRef<HTMLDivElement>(null);
   const cameraPreviewHost = useRef<HTMLDivElement>(null);
+  const missionStatus = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const mount = host.current;
@@ -391,6 +392,7 @@ export default function Home() {
 
     // Two short retractable soil-probe assemblies, one on each side.
     const probeMaterial = new THREE.MeshStandardMaterial({ color: "#c7d0d0", metalness: 0.72, roughness: 0.3 });
+    const soilProbes: THREE.Mesh[] = [];
     for (const x of [-0.42, 0.42]) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.07), chassisMaterial);
       arm.position.set(x * 0.78, 0.5, -0.12);
@@ -399,6 +401,7 @@ export default function Home() {
       probe.position.set(x, 0.24, -0.12);
       probe.castShadow = true;
       rover.add(probe);
+      soilProbes.push(probe);
     }
 
     // Rover starts in the parking bay on the right side, opposite the tank and pump.
@@ -508,65 +511,162 @@ export default function Home() {
 
     let frame = 0;
     const clock = new THREE.Clock();
-    // Move forward from parking, turn into each lane, and drive straight through all four rows.
-    const outboundTrip = [
+    // Plant-by-plant mission: stop beside every plant, probe 5 cm, read moisture,
+    // send the reading to the tank controller, and wait for watering confirmation.
+    type MissionPoint = { x: number; z: number; row: number; plant: number };
+    const missionPoints: MissionPoint[] = [];
+    const rowOrder = [
+      { row: 3, x: 4.8, start: 0, end: 16, step: 1 },
+      { row: 2, x: 1.6, start: 16, end: 0, step: -1 },
+      { row: 1, x: -1.6, start: 0, end: 16, step: 1 },
+      { row: 0, x: -4.8, start: 16, end: 0, step: -1 }
+    ];
+    rowOrder.forEach((lane) => {
+      for (let i = lane.start; lane.step > 0 ? i <= lane.end : i >= lane.end; i += lane.step) {
+        missionPoints.push({ x: lane.x + 1.02, z: -12 + i * 1.5, row: lane.row + 1, plant: i + 1 });
+      }
+    });
+    const entryPoints = [
       new THREE.Vector3(8.9, 0.02, -7.0),
       new THREE.Vector3(6.4, 0.02, -7.0),
-      new THREE.Vector3(6.4, 0.02, 16.0),
-      new THREE.Vector3(4.8, 0.02, 16.0),
-      new THREE.Vector3(4.8, 0.02, -12.0),
-      new THREE.Vector3(1.6, 0.02, -12.0),
-      new THREE.Vector3(1.6, 0.02, 12.0),
-      new THREE.Vector3(-1.6, 0.02, 12.0),
-      new THREE.Vector3(-1.6, 0.02, -12.0),
-      new THREE.Vector3(-4.8, 0.02, -12.0),
-      new THREE.Vector3(-4.8, 0.02, 16.0)
+      new THREE.Vector3(6.4, 0.02, -12.0),
+      new THREE.Vector3(5.82, 0.02, -12.0)
     ];
-    // Return on a dedicated outer lane instead of reversing through crop aisles.
-    const returnTrip = [
+    const exitPoints = [
+      new THREE.Vector3(-3.78, 0.02, 12.0),
+      new THREE.Vector3(-4.8, 0.02, 12.0),
       new THREE.Vector3(-4.8, 0.02, 16.0),
       new THREE.Vector3(10.8, 0.02, 16.0),
       new THREE.Vector3(10.8, 0.02, -7.0),
       new THREE.Vector3(8.9, 0.02, -7.0)
     ];
-    const trip = [...outboundTrip, ...returnTrip.slice(1)];
+    const plantTargets = missionPoints.map((p) => new THREE.Vector3(p.x, 0.02, p.z));
+    const trip = [...entryPoints, ...plantTargets, ...exitPoints];
+    const firstPlantIndex = entryPoints.length;
+    const lastPlantIndex = firstPlantIndex + plantTargets.length - 1;
     let waypoint = 1;
-    let roverPause = 2.0;
-    const roverSpeed = 1.1;
+    let missionPhase: "moving" | "lowering" | "measuring" | "sending" | "watering" | "retracting" = "moving";
+    let phaseTime = 0;
+    let plantIndex = 0;
+    let moistureReading = 0;
+    let pumpRunning = false;
+    let waterFlow = false;
+    let roverPause = 1.2;
+    const roverSpeed = 1.35;
+    const waterPulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 12),
+      new THREE.MeshStandardMaterial({ color: "#54c9f4", emissive: "#168bc4", emissiveIntensity: 1.1 })
+    );
+    waterPulse.visible = false;
+    scene.add(waterPulse);
+    const pumpLamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 16, 12),
+      new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 })
+    );
+    pumpLamp.position.set(-7.15, 1.12, 8.5);
+    scene.add(pumpLamp);
+    const signalMaterial = new THREE.LineDashedMaterial({ color: "#37c8ee", dashSize: 0.28, gapSize: 0.16, transparent: true, opacity: 0.9 });
+    const signalGeometry = new THREE.BufferGeometry().setFromPoints([rover.position.clone(), new THREE.Vector3(-7.15, 1.0, 8.5)]);
+    const wirelessSignal = new THREE.Line(signalGeometry, signalMaterial);
+    wirelessSignal.computeLineDistances();
+    wirelessSignal.visible = false;
+    scene.add(wirelessSignal);
+    const updateMissionStatus = (message: string) => {
+      if (missionStatus.current) {
+        missionStatus.current.textContent = message;
+      }
+    };
+    updateMissionStatus("READY · Rover is in the parking bay");
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
+      phaseTime += delta;
 
       if (roverPause > 0) {
         roverPause = Math.max(0, roverPause - delta);
-      } else {
+      } else if (missionPhase === "moving") {
         const target = trip[waypoint];
         const dx = target.x - rover.position.x;
         const dz = target.z - rover.position.z;
         const distance = Math.hypot(dx, dz);
         const step = Math.min(roverSpeed * delta, distance);
-
         if (distance > 0.0001) {
-          // Keep the rover nose aligned with its actual direction of travel.
           rover.rotation.y = Math.atan2(-dx, -dz);
           rover.position.x += (dx / distance) * step;
           rover.position.z += (dz / distance) * step;
           const wheelSign = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
           roverWheels.forEach((wheel) => { wheel.rotation.x += wheelSign * step / 0.22; });
         }
-
         if (distance <= step + 0.0001) {
           rover.position.copy(target);
-          waypoint += 1;
-          if (waypoint >= trip.length) {
+          if (waypoint >= firstPlantIndex && waypoint <= lastPlantIndex) {
+            plantIndex = waypoint - firstPlantIndex;
+            missionPhase = "lowering";
+            phaseTime = 0;
+            updateMissionStatus(`STOPPED · Row ${missionPoints[plantIndex].row}, Plant ${missionPoints[plantIndex].plant} · lowering probe 5 cm`);
+          } else if (waypoint > lastPlantIndex) {
             waypoint = 1;
-            roverPause = 2.0; // pause in the parking bay before repeating
-          } else if (waypoint === outboundTrip.length) {
-            roverPause = 2.0; // pause at the final field end
+            roverPause = 1.2;
+            updateMissionStatus("MISSION COMPLETE · Returned to parking · restarting shortly");
+          } else {
+            waypoint += 1;
+          }
+        }
+      } else if (missionPhase === "lowering") {
+        const t = Math.min(phaseTime / 0.7, 1);
+        soilProbes.forEach((probe) => { probe.position.y = 0.24 - 0.05 * t; });
+        if (t >= 1) {
+          missionPhase = "measuring"; phaseTime = 0;
+          updateMissionStatus(`MEASURING · Row ${missionPoints[plantIndex].row}, Plant ${missionPoints[plantIndex].plant}`);
+        }
+      } else if (missionPhase === "measuring" && phaseTime >= 1.0) {
+        moistureReading = 24 + ((plantIndex * 17) % 25);
+        missionPhase = "sending"; phaseTime = 0;
+        wirelessSignal.visible = true;
+        updateMissionStatus(`SOIL ${moistureReading}% · Sending reading wirelessly to tank controller`);
+      } else if (missionPhase === "sending" && phaseTime >= 0.9) {
+        wirelessSignal.visible = false;
+        if (moistureReading < 35) {
+          pumpRunning = true; waterFlow = true;
+          missionPhase = "watering"; phaseTime = 0;
+          waterPulse.visible = true;
+          updateMissionStatus(`DRY SOIL ${moistureReading}% · Pump ON · watering · rover waiting for completion signal`);
+        } else {
+          missionPhase = "retracting"; phaseTime = 0;
+          updateMissionStatus(`MOISTURE OK ${moistureReading}% · No watering needed · retracting probe`);
+        }
+      } else if (missionPhase === "watering" && phaseTime >= 3.0) {
+        // Simulated controller acknowledgement: only now may the rover leave this plant.
+        pumpRunning = false; waterFlow = false; waterPulse.visible = false;
+        missionPhase = "retracting"; phaseTime = 0;
+        updateMissionStatus("WATERING COMPLETE · Controller confirmation received · retracting probe");
+      } else if (missionPhase === "retracting") {
+        const t = Math.min(phaseTime / 0.7, 1);
+        soilProbes.forEach((probe) => { probe.position.y = 0.19 + 0.05 * t; });
+        if (t >= 1) {
+          soilProbes.forEach((probe) => { probe.position.y = 0.24; });
+          plantIndex += 1;
+          waypoint += 1;
+          missionPhase = "moving"; phaseTime = 0;
+          if (plantIndex < missionPoints.length) {
+            const next = missionPoints[plantIndex];
+            updateMissionStatus(`MOVING · Next: Row ${next.row}, Plant ${next.plant}`);
+          } else {
+            updateMissionStatus("ALL 68 PLANTS CHECKED · Returning to parking");
           }
         }
       }
 
+      pumpLamp.material = pumpRunning
+        ? new THREE.MeshStandardMaterial({ color: "#45e68c", emissive: "#16c96b", emissiveIntensity: 2.2 })
+        : new THREE.MeshStandardMaterial({ color: "#35c878", emissive: "#147c43", emissiveIntensity: 0.8 });
+      if (waterFlow) {
+        waterPulse.position.set(missionPoints[plantIndex].x - 0.45, 0.26, missionPoints[plantIndex].z);
+      }
+      if (wirelessSignal.visible) {
+        wirelessSignal.geometry.setFromPoints([rover.position.clone().add(new THREE.Vector3(0, 1.4, 0)), new THREE.Vector3(-7.15, 1.0, 8.5)]);
+        wirelessSignal.computeLineDistances();
+      }
       controls.update();
       renderer.render(scene, camera);
       if (previewRenderer) previewRenderer.render(scene, roverCamera);
@@ -607,6 +707,7 @@ export default function Home() {
         <div ref={host} className="three-host" />
         <div className="field-hint">DRAG TO ROTATE <i /> PINCH OR SCROLL TO ZOOM</div>
       </section>
+      <section className="mission-status-panel" aria-label="Automatic irrigation mission status"><span className="mission-status-label">AUTOMATIC IRRIGATION WORKFLOW</span><p ref={missionStatus}>READY · Rover is in the parking bay</p><span className="mission-status-detail">Stop at each plant · probe 5 cm · measure · send to controller · wait for watering confirmation</span></section>
       <section className="rover-camera" aria-label="Rover camera live preview">
         <div className="camera-heading">
           <div>
@@ -622,7 +723,7 @@ export default function Home() {
         </div>
         <p className="camera-note">This is a live-rendered 3D simulation from the rover's mounted camera; it does not require a physical camera stream.</p>
       </section>
-      <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>3D FIELD MODEL</span><span>·</span><span>ROVER CAMERA</span></footer>
+      <footer className="field-footer"><span>4 CROP ROWS</span><span>·</span><span>68 PLANT CHECKS</span><span>·</span><span>AUTO IRRIGATION</span></footer>
     </main>
   );
 }
